@@ -85,7 +85,7 @@ npm run check:layout
 | `npm run check` | Code style, no raw colours, content limits, the validator itself, motion, palettes |
 | `npm run build:game` | The game builds into `dist/` |
 | `npm run check:flow` | The built game plays from intro to end (needs the build first) |
-| `npm run check:layout` | No scrolling, overlap or small targets at 9 sizes, with your content |
+| `npm run check:layout` | No scrolling, overlap or small targets at 12 sizes, with your content |
 
 All four must exit without an error and print their success line. Times and failure messages are in [CHECKS.md](CHECKS.md). `check:layout` is the long one: if it runs out of memory, run it one size at a time, for example `LAYOUT_WORKERS=2 LAYOUT_SIZES=375x667 npm run check:layout`, once for each size listed in [DESIGN-RULES.md](DESIGN-RULES.md).
 

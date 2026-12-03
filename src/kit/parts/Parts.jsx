@@ -15,9 +15,9 @@ import { celebrateQuestion } from '../celebrate.js'
 const tile = cva('pressable answer-tile relative flex w-full items-center justify-center rounded-[20px] border-2 text-center shadow-[0_5px_0_var(--ledge)] focus-visible:outline-3 focus-visible:outline-tier focus-visible:outline-offset-2', {
   variants: {
     kind: {
-      amount: 'min-h-(--tile-min) py-(--tile-py) font-display text-[22px] font-bold leading-[1.15]',
-      list: 'min-h-(--tile-min) py-(--tile-py) font-body text-lg font-extrabold leading-tight md:text-xl',
-      cards: 'min-h-(--card-min) justify-center py-1.5 short:py-1 pl-3 pr-12 font-body text-lg font-bold leading-tight md:min-h-(--card-min-wide) md:flex-col md:px-3 md:py-3 tight:py-2'
+      amount: 'min-h-[var(--d-tile-min,var(--tile-min))] py-(--tile-py) font-display text-[22px] font-bold leading-[1.15]',
+      list: 'min-h-[var(--d-tile-min,var(--tile-min))] py-(--tile-py) font-body text-lg font-extrabold leading-tight md:text-xl',
+      cards: 'min-h-[var(--d-card-min,var(--card-min))] justify-center py-1.5 short:py-1 pl-3 pr-12 font-body text-lg font-bold leading-tight md:min-h-[var(--d-card-min-wide,var(--card-min-wide))] md:flex-col md:px-3 md:py-3 tight:py-2'
     },
     state: {
       default: 'border-line bg-surface text-ink [--ledge:var(--line)] [--chip:var(--tier-light)] [--chip-ink:color-mix(in_srgb,var(--tier)_70%,var(--ink))]',
@@ -43,7 +43,7 @@ export function AnswerTile({ kind, label, img, icon, state='default', disabled=f
   return <m.button type="button" disabled={disabled} onClick={onClick} data-answer-index={index} data-motion={state==='incorrect'?'A7':state==='dimmed'?'A8':highlight?'A7':state==='correct'?'A6':'A5'} className={`answer-tile ${tile({ kind, state })} ${kind === 'cards' ? '' : lead ? 'px-14' : 'px-12'}`} aria-label={label} variants={variants} custom={index} initial={animateEntrance&&state==='default'?'initial':false} animate="animate">
     {kind === 'cards'
       ? <>
-        <Picture name={img} className="h-(--pic) w-(--pic) shrink-0 object-contain md:h-(--pic-wide) md:w-(--pic-wide)"/>
+        <Picture name={img} className="h-[var(--d-pic,var(--pic))] w-[var(--d-pic,var(--pic))] shrink-0 object-contain md:h-[var(--d-pic-wide,var(--pic-wide))] md:w-[var(--d-pic-wide,var(--pic-wide))]"/>
         <span className="tile-label min-w-0 break-words md:mt-2">{label}</span>
         <AnimatePresence>{badge && <m.span key="badge" data-badge="true" data-motion="A6" className={`tile-badge absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center md:top-2 md:translate-y-0 ${badgeTone}`} variants={badgePreset} initial="initial" animate="animate" exit="exit">{badgeIcon}</m.span>}</AnimatePresence>
       </>
@@ -70,9 +70,9 @@ export function ProgressSegments({ total,current,answered=false }) { const prese
 /** @param {{count:number}} props */
 export function StarCounter({ count }) { const star=useMotionPreset('A10','star'), number=useMotionPreset('A10','number'); return <div data-motion="A10" role="img" className="flex items-center gap-1.5 font-display text-xl font-extrabold" aria-label={`${count} stars`}><m.span key={count} variants={star} animate="animate"><Icon name="star" size={34} className="text-gold md:h-[38px] md:w-[38px]"/></m.span><AnimatePresence mode="wait" initial={false}><m.span key={count} variants={number} initial="initial" animate="animate" exit="exit">{count}</m.span></AnimatePresence></div> }
 /** @param {{total:number,current:number,stars:number,onClose:()=>void}} props */
-export function TopBar({ total,current,stars,onClose,answered=false }) { return <header className="h-[72px] short:h-11 md:h-24 tight:h-[72px]"><div className="col flex h-full items-center gap-4"><button type="button" onClick={onClose} aria-label={strings.close} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-ink focus-visible:outline-3 focus-visible:outline-tier md:h-12 md:w-12"><Icon name="x" size={24}/></button><ProgressSegments total={total} current={current} answered={answered}/><StarCounter count={stars}/></div></header> }
+export function TopBar({ total,current,stars,onClose,answered=false }) { return <header className="top-bar h-[72px] short:h-11 md:h-24 tight:h-[72px]"><div className="col flex h-full items-center gap-4"><button type="button" onClick={onClose} aria-label={strings.close} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-ink focus-visible:outline-3 focus-visible:outline-tier md:h-12 md:w-12"><Icon name="x" size={24}/></button><ProgressSegments total={total} current={current} answered={answered}/><StarCounter count={stars}/></div></header> }
 /** @param {{children:import('react').ReactNode}} props */
-export function TypeChip({ children }) { return <span className="type-chip block w-fit rounded-full bg-chip-fill px-4 py-2 short:py-1 font-body text-base font-extrabold text-chip-text">{children}</span> }
+export function TypeChip({ children }) { return <span className="type-chip block w-fit rounded-full bg-chip-fill px-4 py-[var(--d-chip-py,var(--chip-py))] font-body text-base font-extrabold text-chip-text">{children}</span> }
 /** @param {{children:import('react').ReactNode}} props */
 export function Pill({ children }) { return <span className="rounded-full bg-surface px-4 py-2 font-body text-sm font-extrabold">{children}</span> }
 /** Character height per question length class: 88px, 72px and 56px on phones (96px, or 80px under 800px tall, from 600px). */
@@ -119,14 +119,18 @@ export function FactGrid({ facts=[] }) { const rise=useMotionPreset('A5','tile')
  */
 export function ExampleCard({ icon, text }) { const rise=useMotionPreset('A5','tile'); return <m.div data-motion="A5" custom={0} variants={rise} initial="initial" animate="animate" className="example-card flex items-center gap-3 rounded-2xl border-2 border-line bg-surface p-3 shadow-[0_3px_0_var(--line)]">{icon&&<span className="example-chip grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-tier-light text-[color-mix(in_srgb,var(--tier)_70%,var(--ink))]"><Icon name={icon} size={28}/></span>}<p className="example-text m-0 min-w-0 break-words text-left font-body text-base font-bold leading-snug">{text}</p></m.div> }
 /** @param {{verdict:null|'right'|'wrong',line:string}} props */
-export function VerdictStrip({ verdict, line, index }) {
+/** `reserve` is the longer of the two feedback lines. Before an answer it is drawn invisibly, so the slot already has the size of the cloud and the density level is the same in every phase. */
+export function VerdictStrip({ verdict, line, index, reserve='' }) {
   const right = verdict === 'right'
   const prefix = verdict === 'wrong' ? strings.notCorrectAnnouncement : verdict === 'right' ? strings.correct : ''
   // The slot is always reserved and is the live region. Nothing is drawn inside it until there is feedback.
   const cloudPreset=useMotionPreset('A9','cloud'), iconPreset=useMotionPreset('A9','icon')
   return <div className="hint-slot flex w-full items-center justify-center" role="status" aria-live="polite">
     {verdict && <span className="sr-only">{prefix}</span>}
-    <AnimatePresence mode="wait">{verdict && <m.div data-motion="A9" key={`${index}-${verdict}`} className={`hint-cloud ${right ? 'hint-ok' : 'hint-no'}`} variants={cloudPreset} initial="initial" animate="animate" exit="exit">
+    <AnimatePresence mode="wait">{!verdict && reserve && <div key={`${index}-reserve`} data-ghost="true" data-step={index} aria-hidden="true" className="hint-cloud hint-no invisible">
+      <span className="hint-bump hint-bump-a"/><span className="hint-bump hint-bump-b"/><span className="hint-bump hint-bump-c"/>
+      <div className="hint-body font-body font-bold"><span className="hint-icon grid h-6 w-6 shrink-0 place-items-center"/><span className="hint-line min-w-0 text-left">{reserve}</span></div>
+    </div>}{verdict && <m.div data-motion="A9" data-step={index} key={`${index}-${verdict}`} className={`hint-cloud ${right ? 'hint-ok' : 'hint-no'}`} variants={cloudPreset} initial="initial" animate="animate" exit="exit">
       <span className="hint-bump hint-bump-a" aria-hidden="true"/><span className="hint-bump hint-bump-b" aria-hidden="true"/><span className="hint-bump hint-bump-c" aria-hidden="true"/>
       <div className="hint-body font-body font-bold">
         <m.span variants={iconPreset} initial="initial" animate="animate" className="hint-icon grid h-6 w-6 shrink-0 place-items-center" aria-hidden="true"><Icon name={right ? 'check-circle' : 'lightbulb'} size={24}/></m.span>

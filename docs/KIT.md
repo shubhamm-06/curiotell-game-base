@@ -28,6 +28,7 @@ A game that needs something the kit does not do changes the kit in the base proj
 | Characters | `character.js`, `credits.js` | Six characters, three faces, the CC BY credit line |
 | Pictures and icons | `pictures.js`, `icons.jsx`, `icon-names.js` | Picture lookup, Phosphor icon registry |
 | Wording | `strings.js` | Button labels and fixed text: Play, Replay, Continue, Start, Next, Got it, Level complete |
+| Fit and density | `fit.js`, `density.js` | The fit rule for a question screen and the hook that sets `main[data-density]` (0 to 3). See Density in [DESIGN-RULES.md](DESIGN-RULES.md). |
 
 ## Screens
 
@@ -54,7 +55,7 @@ A game that needs something the kit does not do changes the kit in the base proj
 | `ExampleCard` | `icon`, `text` | Learn example |
 | `AnswerTile` | `kind`, `label`, `img`, `icon`, `state`, `disabled`, `onClick` | One answer. Locks after a tap. |
 | `AnswerGrid` | `kind`, `opts`, `states`, `onPick`, `locked` | The answers. Columns come from `kit.css`. |
-| `VerdictStrip` | `verdict`, `line`, `index` | The hint cloud and live region |
+| `VerdictStrip` | `verdict`, `line`, `index`, `reserve` | The hint cloud and live region. `reserve` is the longer feedback line, drawn invisibly before an answer so the slot has the cloud's height. |
 | `PrimaryButton` | `variant`, `label`, `onClick` | The one gold button, or an inert disabled one |
 
 ## Game state

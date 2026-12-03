@@ -4,6 +4,7 @@ For: anyone who needs to know which kit version a game was built from.
 
 ## Kit 1.0.0: base for all games
 - Question facts use one accessible note card with up to three rows, responsive sizing and a delayed entrance.
+- Question screens measure themselves and pack tighter through density levels 0 to 3, so the note card, answers and feedback never overlap on short screens, and the layout check tests every overlap pair at 12 sizes.
 
 - Three step types in one flat list: question (amount, cards or list answers), scene (setup lines and balances) and learn (one new word with an example).
 - Content validation with messages that name the step, the limit and what to do.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KIT_VERSION } from '../kit/version.js'
 import { AnswerTile, Character, ExampleCard, FactGrid, NoteCard, PrimaryButton, TopBar, VerdictStrip } from '../kit/parts/Parts.jsx'
 import { samples, sampleNames, sampleType } from './samples.js'
@@ -7,15 +7,33 @@ import { catalogue } from '../kit/motion.js'
 import { PALETTES } from '../kit/palettes.js'
 import { applyPalette } from '../kit/palette.js'
 
-function PreviewFrame({ src, width, height }) {
+// The density level (0 to 3) is written by the kit on the screen root inside the frame. The frame is on the same origin, so it is read from there.
+function PreviewFrame({ src, width, height, onDensity }) {
   const [scale, setScale] = useState(1)
+  const frame = useRef(null)
+  useEffect(() => {
+    const element = frame.current
+    let observer = null
+    const read = () => onDensity(element.contentDocument?.querySelector('main')?.dataset.density ?? '')
+    const attach = () => {
+      observer?.disconnect()
+      const doc = element.contentDocument
+      if (!doc?.documentElement) return
+      read()
+      observer = new MutationObserver(read)
+      observer.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-density'] })
+    }
+    element.addEventListener('load', attach)
+    attach()
+    return () => { element.removeEventListener('load', attach); observer?.disconnect() }
+  }, [src, onDensity])
   useEffect(() => {
     const fit = () => setScale(Math.min(1, Math.max(0.3, (window.innerHeight - 230) / (height + 4))))
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [height])
-  return <div className="mx-auto my-5 overflow-visible" style={{ width: (width + 4) * scale, height: (height + 4) * scale }}><iframe title="Screen preview" src={src} width={width} height={height} className="origin-top-left rounded-2xl border-2 border-line shadow-lg" style={{ transform: `scale(${scale})` }} /></div>
+  return <div className="mx-auto my-5 overflow-visible" style={{ width: (width + 4) * scale, height: (height + 4) * scale }}><iframe ref={frame} title="Screen preview" src={src} width={width} height={height} className="origin-top-left rounded-2xl border-2 border-line shadow-lg" style={{ transform: `scale(${scale})` }} /></div>
 }
 
 // The same three sample answers are used in every state so Save and Share are always visible.
@@ -36,6 +54,7 @@ const caption = 'font-body text-sm font-bold text-muted'
 export function Playground() {
   const [value, setValue] = useState({ screen: 'question', kind: 'amount', sample: 'facts2', phase: 'answer', tier: '2', theme: 'light', size: '390x844', character: 'mira', motion: 'full', palette: 'slate' })
   const [replay, setReplay] = useState({ id: '', key: '1' })
+  const [density, setDensity] = useState('')
     const [width, height] = value.size.split('x').map(Number)
   useEffect(() => {
     document.documentElement.dataset.theme = value.theme
@@ -63,8 +82,8 @@ export function Playground() {
     <style>{'html,body,#root{height:auto !important;overflow:auto !important}'}</style>
     <div className="mx-auto max-w-6xl">
       <h1 className="m-0 font-display text-3xl font-extrabold">CurioTell Playground <span className="text-base">Kit {KIT_VERSION}</span></h1>
-      <div className="mt-4 flex flex-wrap gap-3">{Object.entries({ screen: ['intro', 'scene', 'learn', 'question', 'end'], ...(value.screen === 'question' ? { kind: ['amount', 'cards', 'list'] } : {}), ...(sampleChoices(value.screen).length ? { sample: sampleChoices(value.screen) } : {}), ...(value.screen === 'question' ? { phase: ['answer', 'right', 'wrong'] } : {}), tier: ['1', '2', '3'], theme: ['light', 'dark'], palette: PALETTES.map(p => p.id), size: ['375x667', '390x844', '768x1024', '1280x720'], character: CHARACTERS.map(c => c.id), motion: ['full', 'reduced', 'off'] }).map(([key, options]) => <label key={key} className="font-body font-bold">{key}<select className="ml-2 rounded-lg border-2 border-line bg-surface p-2" value={value[key]} onChange={event => update(key, event.target.value)}>{options.map(option => <option key={option} value={option}>{option==='wrong'?'Not quite':option==='right'?'Great job':key==='palette'?PALETTES.find(p => p.id === option).name:option}</option>)}</select></label>)}</div>
-      <PreviewFrame src={src} width={width} height={height} />
+      <div className="mt-4 flex flex-wrap gap-3">{Object.entries({ screen: ['intro', 'scene', 'learn', 'question', 'end'], ...(value.screen === 'question' ? { kind: ['amount', 'cards', 'list'] } : {}), ...(sampleChoices(value.screen).length ? { sample: sampleChoices(value.screen) } : {}), ...(value.screen === 'question' ? { phase: ['answer', 'right', 'wrong'] } : {}), tier: ['1', '2', '3'], theme: ['light', 'dark'], palette: PALETTES.map(p => p.id), size: ['360x640', '375x667', '390x844', '768x1024', '1280x720', '1366x768', '1920x1080'], character: CHARACTERS.map(c => c.id), motion: ['full', 'reduced', 'off'] }).map(([key, options]) => <label key={key} className="font-body font-bold">{key}<select className="ml-2 rounded-lg border-2 border-line bg-surface p-2" value={value[key]} onChange={event => update(key, event.target.value)}>{options.map(option => <option key={option} value={option}>{option==='wrong'?'Not quite':option==='right'?'Great job':key==='palette'?PALETTES.find(p => p.id === option).name:option}</option>)}</select>{key === 'size' && <span className="ml-2 font-body text-sm font-bold text-muted" aria-live="polite">{density === '' ? 'density n/a' : `density ${density}`}</span>}</label>)}</div>
+      <PreviewFrame src={src} width={width} height={height} onDensity={setDensity} />
       {suggested && suggested !== value.theme && <p className="m-0 font-body text-sm font-bold text-muted">{PALETTES.find(p => p.id === value.palette).name} looks best in the {suggested} theme. <button type="button" className="rounded-lg border-2 border-line bg-surface px-3 py-1 font-bold text-ink" onClick={() => update('theme', suggested)}>Switch to {suggested}</button></p>}
       <section className="my-6 rounded-2xl border-2 border-line bg-surface p-4" aria-labelledby="palettes-title">
         <h2 id="palettes-title" className="m-0 font-display text-2xl font-bold">Palettes</h2>

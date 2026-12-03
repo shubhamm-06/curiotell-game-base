@@ -7,7 +7,7 @@ For: anyone who reviews a screen or changes the kit. These rules always hold. `n
 | Rule | What it means | Number |
 | --- | --- | --- |
 | No scrolling | No screen scrolls, at any supported size, theme, tier or palette. Nothing sits outside the viewport. | 0 scrollbars |
-| Tap targets | Every button is large enough to tap. Answer tiles are bigger. | Buttons 44px or more, answer tiles 56px or more (design values below) |
+| Tap targets | Every button is large enough to tap. Answer tiles are bigger. | Buttons 44px or more, answer tiles 48px or more (the designed values are larger, see Density) |
 | Text sizes | Question text is never small. Everything else has a floor. | Question text 18px or more, tile labels 16px or more, any other text 14px or more |
 | No clipped text | Text is never cut, ellipsised or hidden. A limit is a validation error, not a cut. | 0 clipped or ellipsised text |
 | Colour is never the only signal | Right and not quite also use an icon (check-circle or lightbulb) and a line of text. | 2 signals besides colour |
@@ -17,6 +17,8 @@ For: anyone who reviews a screen or changes the kit. These rules always hold. `n
 | Tokens only | Raw colours (hex, rgb, hsl) live in `src/kit/tokens.css` and `src/kit/palettes.js` only. Every other file reads tokens. | `npm run check:tokens` |
 | Friendly wording | Learner-facing text never uses the banned words. See [AUTHORING.md](AUTHORING.md). | |
 | One column | Every zone of a screen sits in one centered column and shares its left and right edges. | Column 640px at most |
+| No overlap | On a question screen no two blocks overlap (type chip, dialogue, note card, every answer tile, hint cloud, Continue), and the vertical stack keeps clear space between them. | 0px overlap, 8px clear space |
+| No centre overflow | The answers area uses `align-items: safe center`. Content that does not fit stays anchored at the top. Plain `center` would push it up over the note card. | `.answers-area` |
 
 ## Size matrix
 
@@ -24,7 +26,8 @@ Every layout check runs each size below, light and dark.
 
 | Size | Device kind |
 | --- | --- |
-| 375x667 | Small phone (the tightest case) |
+| 360x640 | Short phone (the tightest case) |
+| 375x667 | Small phone |
 | 390x844 | Phone |
 | 600x960 | Narrow tablet (the tablet layout starts at 600px wide) |
 | 700x1000 | Tablet |
@@ -32,9 +35,9 @@ Every layout check runs each size below, light and dark.
 | 820x1180 | Tablet |
 | 1024x768 | Landscape tablet |
 | 1280x720 | Desktop window |
+| 1366x768 | Laptop |
 | 1536x730 | Wide desktop window |
-
-Phones shorter than 667px tall (for example 360x640) are outside the supported matrix.
+| 1920x1080 | Full HD desktop |
 
 ## Layout values
 
@@ -61,6 +64,33 @@ Question text size by length:
 Lines allowed on a 375px or 390px phone: short 3, medium 3, long 4.
 
 Under 700px tall on a phone, and under 800px tall from 600px wide, the kit uses its compact values from `kit.css`. A question with four options and a note card is "dense" and tightens its spacing further. Prefer three options when a question has facts.
+
+## Density
+
+A question screen is measured after it renders and packs itself as loosely as it can. The level is written to `main[data-density]` by one hook, `useDensity` in `src/kit/density.js`, and shown next to the size control in the Playground. `kit.css` turns the level into working values (`--d-*`) that the parts read with the designed value as the fallback. A level never makes anything larger than the designed value.
+
+How a level is chosen:
+
+- The screen starts at level 0 and goes up one level at a time until the fit rule in `src/kit/fit.js` finds no problem, or level 3 is reached.
+- A new screen, step, content or viewport size starts again at 0. A phase change inside a step (answer, right, not quite) only re-checks from the current level, so a level never steps down inside a step and nothing flickers.
+- The rule is measured with entrance animations switched off, and a level change is never animated. Everything runs before the browser paints, from a resize, a DOM change or a font load. There are no timers.
+- Before an answer, the hint slot holds an invisible copy of the longer feedback line. The slot has the size of the cloud, so the level is the same in every phase and tapping an answer never resizes the screen.
+
+| Value | Level 0 (designed) | Level 1 | Level 2 | Level 3 |
+| --- | --- | --- | --- | --- |
+| Tile gap | 12px (16px tablet) | 10px at most | 10px at most | 8px at most |
+| Stack gaps (chip, dialogue, note card, answers) | designed | 75% | 60% | 50% |
+| Dialogue to note card | 12px | 10px | 8px | 8px |
+| Answer tile minimum height | 64px or 72px | designed | 52px at most | 48px |
+| Picture card minimum height (phone, tablet) | designed | designed | 60px, 120px at most | 52px, 96px at most |
+| Note card row, phone | 44px (36px under 700px tall) | designed | 40px (chip 26, label 14, amount 19) | 36px (chip 24, icon 14, label 14, amount 18) |
+| Note card row, tablet and desktop | 52px (chip 32, label 16, amount 24) | 48px (chip 30, amount 22) | 44px (chip 28, label 15, amount 20) | 40px (chip 26, label 14, amount 19) |
+| Bubble padding (vertical) | designed | designed | 10px at most | 8px at most |
+| Character | designed | designed | 72px at most | 64px at most |
+| Header height | designed | designed | 64px at most | 56px at most |
+| Hint slot | designed | 88px at most | 72px at most | 56px at most, cloud padding 4px, text 14px |
+
+Floors that no level goes below: answer tiles 48px (never under 44px), question text 18px, every other text 14px, note card rows 36px, amounts never wrap or truncate, 8px of clear space between stacked blocks. If level 3 cannot fit a combination, the layout check lists it with the missing pixels. Fix the content (a shorter question, fewer facts, shorter labels). Do not lower a floor and do not scroll.
 
 ## Answer tiles
 
@@ -92,7 +122,7 @@ The card aligns with the answer column. It sits 12px below the dialogue and uses
 
 | Rule | Detail |
 | --- | --- |
-| Slot | Reserved above Continue, so answers never jump. Empty until an answer. |
+| Slot | Reserved above Continue, so answers never jump. Before an answer it holds an invisible copy of the longer feedback line, so the slot already has the height of the cloud. |
 | Content | An icon (check-circle for right, lightbulb for not quite) and one line of 80 characters at most |
 | Wording | Encouraging. Never the banned words. |
 | Live region | The slot has `role="status"` and `aria-live="polite"` |

@@ -5,6 +5,8 @@
 // note cards or scene fact cards outside the viewport, overlapping or in the wrong arrangement, more than one gold button,
 // the wrong sizes for a length class, banned words, and console errors.
 // Tablet layout (600px wide and up): edge alignment of every zone with the one column, gutters, bubble size, no orphan tile, sizes for both height cases.
+// Fit grid: every question sample x kind x phase at 12 sizes (tier 3, light, slate), then a reduced set for tiers 1 and 2, dark and the other palettes,
+// all run through the one fit rule in src/kit/fit.js: no two blocks overlap, 8px of clear space down the stack, nothing outside the viewport, nothing clipped.
 // Needs the dev server port 4173 free. Run `npx playwright install chromium` once if no browser is installed.
 // Negative tests: LAYOUT_SABOTAGE=<name> breaks the page on purpose. The check must then FAIL. See SABOTAGE below.
 import { chromium } from '@playwright/test'
@@ -13,11 +15,14 @@ import { spawn } from 'node:child_process'
 import { CHARACTERS } from '../src/kit/character.js'
 import { sampleScenes, sampleStep } from '../src/preview/samples.js'
 import { resolveFacts } from '../src/kit/steps.js'
+import { measureFit } from '../src/kit/fit.js'
+import { PALETTES } from '../src/kit/palettes.js'
 
+const startedAt = Date.now()
 const QUICK = Boolean(process.env.LAYOUT_QUICK) // fewer cases, used for negative tests
-const PORT = 4173
+const PORT = Number(process.env.LAYOUT_PORT || 4173)
 const BASE = `http://127.0.0.1:${PORT}`
-const sizes = process.env.LAYOUT_SIZES ? process.env.LAYOUT_SIZES.split(',').map(s => s.split('x').map(Number)) : [[375, 667], [390, 844], [600, 960], [700, 1000], [768, 1024], [820, 1180], [1024, 768], [1280, 720], [1536, 730]] // LAYOUT_SIZES=375x500 overrides
+const sizes = process.env.LAYOUT_SIZES ? process.env.LAYOUT_SIZES.split(',').map(s => s.split('x').map(Number)) : [[360, 640], [375, 667], [390, 844], [600, 960], [700, 1000], [768, 1024], [820, 1180], [1024, 768], [1280, 720], [1366, 768], [1536, 730], [1920, 1080]] // LAYOUT_SIZES=375x500 overrides
 // LAYOUT_PALETTE=candy runs the whole matrix with that palette (default: no palette, the slate look). LAYOUT_THEMES=dark limits the themes.
 // The pairing used to prove that layout does not depend on the palette is: LAYOUT_PALETTE=candy LAYOUT_THEMES=dark npm run check:layout
 const PALETTE = process.env.LAYOUT_PALETTE
@@ -53,6 +58,21 @@ for (const [width, height] of sizes) for (const tier of tiers) for (const theme 
   for (const sample of sceneSamples) cases.push({ ...base, screen: 'scene', sample, phase: 'view', first: turn % 2 ? '1' : '0', character: characterIds[turn++ % characterIds.length] })
   for (const sample of learnSamples) cases.push({ ...base, screen: 'learn', sample, phase: 'view', character: characterIds[turn++ % characterIds.length] })
 }
+// ---- Fit grid. One page per combination, only the fit rule is run (fitOnly). LAYOUT_FIT=0 skips it, LAYOUT_FIT=only skips the rest. ----
+const allQuestionSamples = ['normal', 'facts', 'facts2', 'facts3', 'icons', 'four', 'worst', 'worst4', 'iconsworst', 'plan-short', 'plan-medium', 'plan-long', 'plan-max', 'plan-split-1', 'plan-split-2', 'plan-split-3', 't1-long4', 't1-90', 'edge-40', 'edge-65']
+const fitCases = []
+if (process.env.LAYOUT_FIT !== '0') {
+  const fitBase = { screen: 'question', motion: 'off', fitOnly: true }
+  // Full grid: tier 3, light, slate, every sample, kind and phase, at every size.
+  for (const [width, height] of sizes) for (const sample of only ?? (QUICK ? questionSamples : allQuestionSamples)) for (const kind of kinds) for (const phase of phases) fitCases.push({ ...fitBase, width, height, tier: '3', theme: 'light', sample, kind, phase, ...paletteParam })
+  // Reduced grid: tiers 1 and 2, dark, and each palette other than slate, on the samples that stress the layout most.
+  if (!QUICK && !only) {
+    const reducedSizes = sizes.filter(([w, h]) => [[375, 667], [390, 844], [768, 1024], [1280, 720]].some(([a, b]) => a === w && b === h))
+    const variants = [{ tier: '1', theme: 'light' }, { tier: '2', theme: 'light' }, { tier: '3', theme: 'dark' }, ...PALETTES.filter(p => p.id !== 'slate').map(p => ({ tier: '3', theme: 'light', palette: p.id }))]
+    for (const variant of variants) for (const [width, height] of reducedSizes) for (const sample of ['facts3', 'plan-long', 'plan-max', 'worst', 'worst4', 't1-90']) for (const kind of ['amount', 'cards']) for (const phase of phases) fitCases.push({ ...fitBase, width, height, sample, kind, phase, ...variant })
+  }
+}
+if (process.env.LAYOUT_FIT === 'only') cases.length = 0
 // Every character at every size and theme, on the question screen in all three phases.
 if (!QUICK) for (const [width, height] of sizes) for (const theme of themes) for (const character of characterIds) for (const phase of phases) {
   cases.push({ width, height, tier: '2', theme, sample: 'iconsworst', kind: 'list', phase, screen: 'question', character, ...paletteParam })
@@ -75,6 +95,12 @@ function audit(arg = {}) {
   const phone = innerWidth <= 430 // 375 and 390 wide: the line limits are hard failures here
   const stats = {}
   const doc = document.documentElement
+  // Density level of the question screen (src/kit/density.js). Level 0 is the designed look and keeps every exact value below.
+  // Levels 1 to 3 may pack tighter, never below the floors: tiles 48px, question text 18px, other text 14px, note rows 36px, 8px between blocks.
+  const levelAttr = document.querySelector('main')?.dataset.density
+  const level = levelAttr === undefined ? 0 : Number(levelAttr)
+  if (levelAttr !== undefined && !(Number.isInteger(level) && level >= 0 && level <= 3)) problems.push(`density level "${levelAttr}" is not 0 to 3`)
+  const FLOOR = { tile: 48, noteRow: 36, text: 14, question: 18, space: 8 }
   if (doc.scrollWidth > doc.clientWidth || doc.scrollHeight > doc.clientHeight || document.body.scrollHeight > innerHeight) problems.push('page scrolls')
   const main = document.querySelector('main')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -86,6 +112,9 @@ function audit(arg = {}) {
   const changesLayout = document.getAnimations().some(animation => animation.effect?.getKeyframes?.().some(frame => ['width', 'height', 'minWidth', 'minHeight', 'margin', 'padding'].some(property => property in frame)))
   if (changesLayout) problems.push('animation changes layout instead of transform or opacity')
   if (main && (main.scrollHeight > main.clientHeight + 1 || main.scrollWidth > main.clientWidth + 1)) problems.push('main content overflows')
+  // The answers area must never centre its content when it does not fit: plain centring overflows upward over the note card.
+  const answersArea = document.querySelector('.answers-area')
+  if (answersArea) { const align = getComputedStyle(answersArea).alignItems; if (!/^(safe |flex-start|start|normal)/.test(align)) problems.push(`answers area aligns with "${align}": use "safe center" so content that does not fit stays top-anchored`) }
   const outside = r => r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5
   const hit = (a, b, tol = 0.5) => a.left < b.right - tol && b.left < a.right - tol && a.top < b.bottom - tol && b.top < a.bottom - tol
   // ---- Colour helpers (computed colours come back as rgb() or color(srgb ...)). ----
@@ -114,7 +143,7 @@ function audit(arg = {}) {
   for (const t of document.querySelectorAll('.answer-tile')) {
     const tr = t.getBoundingClientRect()
     const cards = t.classList.contains('md:flex-col') // cards kind
-    if (tr.height < 55.5) problems.push(`tile under 56px (${Math.round(tr.height)})`)
+    if (tr.height < FLOOR.tile - 0.5) problems.push(`tile under ${FLOOR.tile}px (${Math.round(tr.height)})`)
     if (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1) problems.push('tile content overflows')
     const label = t.querySelector('.tile-label')
     if (!label) continue
@@ -192,7 +221,8 @@ function audit(arg = {}) {
       // Long: 12px 16px (6px vertical on short phones, the reduction that makes the worst case fit). Short and medium: 16px 20px (12px vertical on short phones for the short class).
       const wantPy = tablet ? [16] : cls === 'long' ? (short ? [6, 12] : [12]) : cls === 'short' ? (short ? [12, 16] : [16]) : [16]
       const wantPx = tablet ? 24 : cls === 'short' ? 20 : 16
-      if (!wantPy.includes(py) || px !== wantPx) problems.push(`bubble padding is ${py}px ${px}px, expected ${wantPy[wantPy.length - 1]}px ${wantPx}px for the ${cls} class`)
+      const pyOk = level >= 2 ? py >= 6 && py <= Math.max(...wantPy) && py <= (level >= 3 ? 8 : 10) : wantPy.includes(py)
+      if (!pyOk || px !== wantPx) problems.push(`bubble padding is ${py}px ${px}px, expected ${level >= 2 ? `6px to ${Math.max(...wantPy)}px` : `${wantPy[wantPy.length - 1]}px`} ${wantPx}px for the ${cls} class at density ${level}`)
       if (parseFloat(bs.borderTopLeftRadius) !== 24 || parseFloat(bs.borderTopWidth) !== 2) problems.push('bubble radius or border is wrong')
       if (!bs.boxShadow.includes('4px 0px 0px') && !/0px 4px 0px/.test(bs.boxShadow)) problems.push('bubble ledge shadow is missing')
       // Reserved height: two lines for short, three lines for medium and long (questions and learn cards, not stacked scene bubbles).
@@ -224,7 +254,7 @@ function audit(arg = {}) {
     const ch = document.querySelector('main img[src^="data:image/svg"]')
     if (ch) {
       const cr = ch.getBoundingClientRect(), last = rects[rects.length - 1], cls = classOf([...(screen === 'scene' ? longest : texts[0])].length)
-      const wantH = tablet ? (under800 ? 80 : 96) : { short: 88, medium: 64, long: 56 }[cls]
+      const wantH = Math.min(tablet ? (under800 ? 80 : 96) : { short: 88, medium: 64, long: 56 }[cls], level >= 3 ? 64 : level === 2 ? 72 : 999)
       if (Math.abs(cr.height - wantH) > 1) problems.push(`character is ${Math.round(cr.height)}px tall, expected ${wantH}px${tablet ? '' : ` for the ${cls} class`}`)
       if (Math.abs(cr.bottom - last.bottom) > 2) problems.push('character is not bottom aligned with the bubble')
       const gap = Math.min(...rects.map(r => r.left)) - cr.right
@@ -249,7 +279,8 @@ function audit(arg = {}) {
     const dense = Boolean(document.querySelector('main[data-dense]'))
     if (dense !== (tiles.length >= 4 && document.querySelectorAll('.note-card').length > 0)) problems.push('dense layout does not match four options plus facts')
     for (const g of gaps) {
-      if (tablet) { const wantGap = under800 ? 12 : 16; if (Math.abs(g - wantGap) > 0.6) problems.push(`tile gap is ${Math.round(g)}px, expected ${wantGap}px`) }
+      if (level > 0) { const wantGap = tablet ? (under800 ? 12 : 16) : dense ? 8 : 12; if (g < FLOOR.space - 0.6 || g > wantGap + 0.6) problems.push(`tile gap is ${Math.round(g)}px, expected ${FLOOR.space}px to ${wantGap}px at density ${level}`) }
+      else if (tablet) { const wantGap = under800 ? 12 : 16; if (Math.abs(g - wantGap) > 0.6) problems.push(`tile gap is ${Math.round(g)}px, expected ${wantGap}px`) }
       else if (dense) { if (Math.abs(g - 8) > 0.6) problems.push(`tile gap is ${Math.round(g)}px, expected 8px for a dense question`) }
       else if (innerHeight >= 700) { if (Math.abs(g - 12) > 0.6) problems.push(`tile gap is ${Math.round(g)}px, expected 12px`) }
       else if (g < 7.5 || g > 12.5) problems.push(`tile gap is ${Math.round(g)}px, expected 8px to 12px`)
@@ -258,13 +289,13 @@ function audit(arg = {}) {
       if (t.classList.contains('md:flex-col')) continue // cards keep their own sizing
       const py = parseFloat(getComputedStyle(t).paddingTop), h = t.getBoundingClientRect().height
       if (tablet) {
-        const wantMin = under800 ? 64 : 72
+        const wantMin = level >= 2 ? FLOOR.tile : under800 ? 64 : 72
         if (h < wantMin - 0.5) problems.push(`tile is ${Math.round(h)}px high, expected at least ${wantMin}px`)
       }
       if (!wide && innerHeight >= 700) {
         const wantPy = dense ? 6 : 12
         if (Math.abs(py - wantPy) > 0.5) problems.push(`tile vertical padding is ${py}px, expected ${wantPy}px`)
-        if (h < 63.5) problems.push(`tile is ${Math.round(h)}px high, expected at least 64px`)
+        if (h < (level >= 2 ? FLOOR.tile : 64) - 0.5) problems.push(`tile is ${Math.round(h)}px high, expected at least ${level >= 2 ? FLOOR.tile : 64}px`)
       }
     }
   }
@@ -286,7 +317,7 @@ function audit(arg = {}) {
   if (screen === 'question' && expect.options && tiles.length !== expect.options) problems.push(`question shows ${tiles.length} options, expected ${expect.options}`)
 
   // ---- Hint cloud (feedback). Nothing is drawn without feedback. Only questions have feedback. ----
-  const cloud = document.querySelector('.hint-cloud')
+  const cloud = [...document.querySelectorAll('.hint-cloud')].find(e => !e.hasAttribute('data-ghost')) // the invisible reserved copy before an answer is not a drawn cloud
   const status = document.querySelector('[role="status"]')
   if (screen === 'question' && tiles.length) {
     if (phase === 'answer' && cloud) problems.push('hint cloud is drawn before an answer')
@@ -307,7 +338,7 @@ function audit(arg = {}) {
     if (cr.width > slot.width - 32 + 0.5) problems.push('hint cloud wider than the column minus 32px')
     if (Math.abs(cr.left + cr.width / 2 - (slot.left + slot.width / 2)) > 2) problems.push('hint cloud not centered')
     const body = cloud.querySelector('.hint-body'), bs = getComputedStyle(body), line = cloud.querySelector('.hint-line'), ls = getComputedStyle(line)
-    const minText = short ? 14 : 16 // 14px only on short phones, where the cloud text is reduced to fit
+    const minText = short || level >= 3 ? 14 : 16 // 14px on short phones and at density 3, where the cloud text is reduced to fit
     if (parseFloat(ls.fontSize) < minText - 0.01) problems.push(`hint text is ${parseFloat(ls.fontSize)}px`)
     if (parseFloat(ls.fontWeight) < 700) problems.push('hint text is not bold')
     if (ls.textAlign !== 'left' && ls.textAlign !== 'start') problems.push('hint text is not left aligned')
@@ -355,16 +386,17 @@ function audit(arg = {}) {
     }
     const bubbleBottom = Math.max(...[...document.querySelectorAll('.speech-bubble'), ...document.querySelectorAll('main img[src^="data:image/svg"]')].map(e => e.getBoundingClientRect().bottom))
     const noteGap = rect.top - bubbleBottom
-    if (Math.abs(noteGap - 12) > 1) problems.push(`note card is ${Math.round(noteGap)}px below the dialogue (expected 12px)`)
-    const minRow = short ? 36 : tablet ? 52 : 44
-    const wantChip = short ? 24 : tablet ? 32 : 28
-    const wantIcon = short ? 14 : tablet ? 18 : 16
-    const wantLabel = short ? 14 : tablet ? 16 : 15
-    const wantAmount = short ? 18 : tablet ? 24 : 20
+    if (level > 0 ? noteGap < FLOOR.space - 1 || noteGap > 13 : Math.abs(noteGap - 12) > 1) problems.push(`note card is ${Math.round(noteGap)}px below the dialogue (expected ${level > 0 ? '8px to 12px' : '12px'})`)
+    // Rows by level. Phones: 44, 44, 40, 36px (short phones start at 36). Tablets and desktops are one step roomier: 52, 48, 44, 40px. Floor 36px.
+    const noteBase = short ? { row: 36, chip: 24, icon: 14, label: 14, amount: 18 } : tablet ? { row: 52, chip: 32, icon: 18, label: 16, amount: 24 } : { row: 44, chip: 28, icon: 16, label: 15, amount: 20 }
+    const noteLevel = !tablet ? [null, null, { row: 40, chip: 26, icon: 15, label: 14, amount: 19 }, { row: 36, chip: 24, icon: 14, label: 14, amount: 18 }][level] : [null, { row: 48, chip: 30, icon: 17, label: 16, amount: 22 }, { row: 44, chip: 28, icon: 16, label: 15, amount: 20 }, { row: 40, chip: 26, icon: 15, label: 14, amount: 19 }][level]
+    const want = Object.fromEntries(Object.keys(noteBase).map(k => [k, noteLevel ? Math.min(noteBase[k], noteLevel[k]) : noteBase[k]]))
+    const minRow = want.row, wantChip = want.chip, wantIcon = want.icon, wantLabel = want.label, wantAmount = want.amount
     for (const row of noteRows) {
       const rowRect = row.getBoundingClientRect(), chip = row.querySelector('.note-icon-chip'), label = row.querySelector('.note-label'), amount = row.querySelector('.note-value')
-      if (rowRect.height < minRow - 0.5) problems.push(`note row is ${Math.round(rowRect.height)}px high, below the ${minRow}px minimum`)
-      if (parseFloat(getComputedStyle(label).fontSize) < 14) problems.push('note label under 14px')
+      if (rowRect.height < FLOOR.noteRow - 0.5) problems.push(`note row is ${Math.round(rowRect.height)}px high, below the ${FLOOR.noteRow}px floor`)
+      if (rowRect.height < minRow - 0.5) problems.push(`note row is ${Math.round(rowRect.height)}px high, below the ${minRow}px minimum at density ${level}`)
+      if (parseFloat(getComputedStyle(label).fontSize) < FLOOR.text) problems.push('note label under 14px')
       if (Math.abs(parseFloat(getComputedStyle(label).fontSize) - wantLabel) > 0.5) problems.push(`note label is not ${wantLabel}px`)
       if (Math.abs(parseFloat(getComputedStyle(amount).fontSize) - wantAmount) > 0.5) problems.push(`note amount is not ${wantAmount}px`)
       if (amount.scrollWidth > amount.clientWidth || getComputedStyle(amount).whiteSpace !== 'nowrap') problems.push('note amount overflows or wraps')
@@ -494,7 +526,7 @@ function audit(arg = {}) {
     if (tileRects.length) {
       const above = [...document.querySelectorAll('.note-card,.speech-bubble,main img[src^="data:image/svg"]')].map(e => e.getBoundingClientRect().bottom)
       const gap = Math.min(...tileRects.map(r => r.top)) - Math.max(...above)
-      const minGap = document.querySelector('.note-card') ? 8 : 24
+      const minGap = document.querySelector('.note-card') || level > 0 ? 8 : 24
       if (gap < minGap - 0.5) problems.push(`answers start ${Math.round(gap)}px under the header, expected at least ${minGap}px`)
     }
   }
@@ -643,7 +675,19 @@ const SABOTAGE = {
   'slot-shift': { css: '[role="status"]{transform:translateX(15px) !important}' },
   'tiles-narrow': { css: '.answer-grid{width:90% !important;margin-inline:auto !important}' },
   'four-in-one-column': { css: '.answer-grid{grid-template-columns:1fr !important}' },
-  'col-wider': { css: ':root{--col-max:700px !important}' }
+  'col-wider': { css: ':root{--col-max:700px !important}' },
+  // ---- New in the density pass ----
+  // 1. The density mechanism is off and the screen stays at level 0 (every --d-* value is dropped, so the parts fall back to the designed values).
+  'density-off': { css: 'main[data-density]{--d-tile-gap:initial !important;--d-stack:initial !important;--d-sec-py:initial !important;--d-group-gap:initial !important;--d-ans-pt:initial !important;--d-hint-slot:initial !important;--d-tile-min:initial !important;--d-card-min:initial !important;--d-pic:initial !important;--d-card-min-wide:initial !important;--d-pic-wide:initial !important;--d-hdr-max:initial !important;--d-char-max:initial !important;--d-bubble-py:initial !important;--d-chip-py:initial !important;--d-note-row:initial !important;--d-note-chip:initial !important;--d-note-icon:initial !important;--d-note-label:initial !important;--d-note-amount:initial !important;--d-note-pad:initial !important;--d-bump:initial !important;--d-cloud-py:initial !important;--d-hint-text:initial !important;--d-hint-lh:initial !important;--d-bump-c:initial !important}', js: "const main=document.querySelector('main');if(main&&main.dataset.density)main.dataset.density='0'" },
+  // 2. Answer tiles are 140px high.
+  'tile-min-140': { css: '.answer-tile{min-height:140px !important}' },
+  // 3. The hint cloud is 200px high.
+  'cloud-200': { css: '.hint-cloud{min-height:200px !important}' },
+  // 4. A note row under the 36px floor.
+  'row-under-floor': { css: '.note-row{min-height:30px !important;height:30px !important;padding-block:0 !important}' },
+  // 5. Plain centring of the answers area comes back. The static rule fails it on every screen. With density-off added, content that does not fit also overflows upward.
+  'center-overflow': { css: '.answers-area{align-items:center !important}' },
+  'center-overflow-dense-off': { css: '.answers-area{align-items:center !important}' + ' main[data-density]{--d-tile-gap:initial !important;--d-stack:initial !important;--d-sec-py:initial !important;--d-group-gap:initial !important;--d-ans-pt:initial !important;--d-hint-slot:initial !important;--d-tile-min:initial !important;--d-hdr-max:initial !important;--d-char-max:initial !important;--d-bubble-py:initial !important;--d-chip-py:initial !important;--d-note-row:initial !important;--d-note-chip:initial !important;--d-note-icon:initial !important;--d-note-label:initial !important;--d-note-amount:initial !important;--d-note-pad:initial !important}' }
 }
 const sabotageName = process.env.LAYOUT_SABOTAGE
 if (sabotageName && !SABOTAGE[sabotageName]) { console.error('Unknown LAYOUT_SABOTAGE. Choose one of: ' + Object.keys(SABOTAGE).join(', ')); process.exit(2) }
@@ -662,7 +706,7 @@ try {
   for (let i = 0; i < 80; i++) { try { await fetch(`${BASE}/preview.html`); break } catch { await new Promise(r => setTimeout(r, 250)) } }
   browser = await chromium.launch({ headless: true })
   await mkdir('shots', { recursive: true })
-  const queue = [...cases]
+  const queue = [...cases, ...fitCases]
   async function worker() {
     const context = await browser.newContext({ reducedMotion: 'reduce' })
     const page = await context.newPage()
@@ -672,7 +716,8 @@ try {
     for (let c = queue.shift(); c; c = queue.shift()) {
       errors.length = 0
       await page.setViewportSize({ width: c.width, height: c.height })
-      const { width, height, ...params } = c
+      const { width, height, fitOnly, ...params } = c
+      void fitOnly
       await load(page, `${BASE}/preview.html?${new URLSearchParams(params)}`)
       // A screen that never renders is a failure of that page, reported with its console errors, not a crash of the whole run.
       try { await page.waitForSelector('main', { timeout: 15000 }) } catch {
@@ -682,7 +727,21 @@ try {
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(60)
       await sabotage(page)
-      const { problems: issues, warnings, stats } = await page.evaluate(audit, { phase: c.phase, screen: c.screen, first: c.first === '1', expect: ['question', 'scene', 'learn'].includes(c.screen) ? expectation(c.sample, c.kind) : {} })
+      const where = `${width}x${height} ${c.sample} ${c.kind} ${c.phase}`
+      // The one fit rule (src/kit/fit.js), the same function the density hook uses. Every question page runs it.
+      const fit = c.screen === 'question' ? await page.evaluate(`(${measureFit.toString()})(document.querySelector('main'))`) : []
+      const density = c.screen === 'question' ? await page.evaluate(() => document.querySelector('main')?.dataset.density ?? '') : ''
+      if (c.fitOnly) {
+        // A level is never higher than needed: the level below the one reached must not fit.
+        const level = Number(density)
+        const lowerFits = level > 0 && await page.evaluate(`(() => { const main = document.querySelector('main'); main.dataset.density = String(${level - 1}); const problems = (${measureFit.toString()})(main); main.dataset.density = String(${level}); return problems.length === 0 })()`)
+        const found = [...fit.map(v => `[${where}] ${v.text}`), ...(lowerFits ? [`[${where}] density ${level} is higher than needed: level ${level - 1} fits`] : [])]
+        rows.push({ ...c, warnings: [], stats: { density }, consoleErrors: errors.length, result: found.length || errors.length ? 'FAIL' : 'PASS', issues: [...found, ...errors.map(e => `console: ${e.slice(0, 80)}`)].join('; ') })
+        continue
+      }
+      const { problems: auditIssues, warnings, stats } = await page.evaluate(audit, { phase: c.phase, screen: c.screen, first: c.first === '1', expect: ['question', 'scene', 'learn'].includes(c.screen) ? expectation(c.sample, c.kind) : {} })
+      stats.density = density
+      const issues = [...auditIssues, ...fit.map(v => `[${where}] ${v.text}`)]
       const failed = issues.length > 0 || errors.length > 0
       if (failed || (c.theme === 'light' && c.tier === '2' && c.sample === 'normal' && c.character === 'mira') || (c.theme === 'light' && c.tier === '3' && ['plan-max', 'scene-worst', 'learn-worst', 'plan-scene-stress', 'learn-refund'].includes(c.sample) && c.kind === 'amount' && c.phase !== 'right')) await page.screenshot({ path: `shots/${failed ? 'FAIL-' : ''}${c.screen}-${c.kind}-${c.sample}-${c.phase}-${c.character}-${c.theme}-t${c.tier}-${width}x${height}.png` }).catch(() => {}) // a screenshot is evidence only, never a reason to stop the run
       rows.push({ ...c, warnings, stats, consoleErrors: errors.length, result: failed ? 'FAIL' : 'PASS', issues: [...issues, ...errors.map(e => `console: ${e.slice(0, 80)}`)].join('; ') })
@@ -698,6 +757,8 @@ try {
     const errors = []
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
     page.on('pageerror', err => errors.push(String(err)))
+    page.setDefaultTimeout(8000)
+    try {
     await page.goto(`${BASE}/game.html?motion=off${PALETTE ? `&palette=${PALETTE}` : ''}`)
     await page.getByRole('heading', { name: 'Money Adventure' }).waitFor()
     const record = async (label, phase, screen, extra = {}) => {
@@ -723,6 +784,10 @@ try {
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('heading', { name: 'Level complete' }).waitFor()
     await record('end', 'answer', 'end')
+    } catch (error) {
+      // A screen that cannot be played (a tap blocked by overlapping blocks, a missing heading) is a failure of that size, not a crash of the run.
+      rows.push({ width, height, screen: 'game flow', consoleErrors: errors.length, result: 'FAIL', issues: `the game could not be played through: ${String(error.message).split(String.fromCharCode(10))[0].slice(0, 140)}` })
+    }
     await context.close()
   }
 
@@ -775,6 +840,16 @@ const csvEscape = v => `"${String(v ?? '').replaceAll('"', '""')}"`
 const header = ['width', 'height', 'tier', 'theme', 'character', 'sample', 'screen', 'kind', 'phase', 'scrolls', 'overlaps', 'console errors', 'tile gap px', 'min tile icon contrast', 'hint text contrast', 'hint icon contrast', 'bubble class', 'bubble lines', 'note rows', 'note card height px', 'result', 'issues']
 await writeFile('shots/layout-summary.csv', [header.join(','), ...rows.map(r => [r.width, r.height, r.tier || '', r.theme || '', r.character || '', r.sample || '', r.screen, r.kind || '', r.phase || '', /scroll|overflow/.test(r.issues) ? 'yes' : 'no', /overlap/.test(r.issues) ? 'yes' : 'no', r.consoleErrors, r.stats?.gap ?? '', r.stats?.minIcon?.toFixed(2) ?? '', r.stats?.hintText?.toFixed(2) ?? '', r.stats?.hintIcon?.toFixed(2) ?? '', r.stats?.bubbles?.map(b => b.cls).join('+') ?? '', r.stats?.bubbles?.map(b => b.lines).join('+') ?? '', r.stats?.noteRows ?? '', r.stats?.noteHeight ?? '', r.result, r.issues].map(csvEscape).join(','))].join('\n'))
 const failures = rows.filter(r => r.result === 'FAIL')
+// Fit grid summary and the density level reached (tier 3, light, slate, kind amount) for the stress samples.
+{
+  const fitRows = rows.filter(r => r.fitOnly)
+  console.log(`Fit grid: ${fitRows.length} combinations, ${fitRows.filter(r => r.result === 'FAIL').length} failed. Whole run: ${rows.length} pages in ${((Date.now() - startedAt) / 60000).toFixed(1)} minutes.`)
+  const levelByLevel = {}, levels = {}
+  for (const r of fitRows) { const total = (levelByLevel[`${r.width}x${r.height}`] ||= { 0: 0, 1: 0, 2: 0, 3: 0 }), level = r.stats?.density ?? '?'; total[level] = (total[level] || 0) + 1 }
+  console.log('Density level reached, number of fit grid pages per size:'); console.table(levelByLevel)
+  for (const r of fitRows) if (r.tier === '3' && r.theme === 'light' && !r.palette && r.kind === 'amount' && ['facts3', 'plan-long', 'plan-max'].includes(r.sample)) (levels[`${r.width}x${r.height}`] ||= {})[`${r.sample} ${r.phase}`] = r.stats?.density
+  console.log('Density level for facts3, plan-long and plan-max (amount, tier 3, light):'); console.table(levels)
+}
 const groups = {}
 for (const r of rows) { const key = `${r.screen}${r.kind && r.screen === 'question' ? ' ' + r.kind : ''} @ ${r.width}x${r.height}`; (groups[key] ||= { pages: 0, failed: 0 }); groups[key].pages++; if (r.result === 'FAIL') groups[key].failed++ }
 console.table(groups)
@@ -802,8 +877,8 @@ const warned = rows.filter(r => r.warnings?.length)
 if (warned.length) { const w = {}; for (const r of warned) for (const m of r.warnings) { const k = `${m} | ${r.screen} ${r.kind || ''} ${r.sample || ''} ${r.width}x${r.height}`; w[k] = (w[k] || 0) + 1 } console.log('Warnings (do not fail the check):'); console.table(w) }
 if (failures.length) {
   const byIssue = {}
-  for (const f of failures) for (const issue of f.issues.split('; ')) { const key = `${issue} | ${f.screen} ${f.kind || ''} ${f.sample || ''} ${f.width}x${f.height}`; byIssue[key] = (byIssue[key] || 0) + 1 }
-  console.table(byIssue)
+  for (const f of failures) for (const issue of f.issues.split('; ')) { const key = `${issue} | ${f.screen} ${f.kind || ''} ${f.sample || ''} ${f.phase || ''} ${f.width}x${f.height}`; byIssue[key] = (byIssue[key] || 0) + 1 }
+  const issueRows = Object.entries(byIssue); console.table(Object.fromEntries(issueRows.slice(0, 120))); if (issueRows.length > 120) console.log(`... and ${issueRows.length - 120} more distinct problems. See shots/layout-summary.csv`)
   console.error(`Layout check FAILED: ${failures.length} of ${rows.length} pages. See shots/layout-summary.csv`)
   process.exitCode = 1
 } else console.log(`Layout check passed: ${rows.length} pages, no scroll, overflow, overlap or small targets.`)
