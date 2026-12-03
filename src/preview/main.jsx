@@ -1,0 +1,1 @@
+import { createRoot } from 'react-dom/client';import { Playground } from './PlaygroundFix.jsx';import { MotionProvider } from '../kit/motion-provider.jsx';import '../index.css';createRoot(document.getElementById('root')).render(<MotionProvider><Playground/></MotionProvider>);

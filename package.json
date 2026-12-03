@@ -1,0 +1,53 @@
+{
+  "name": "curiotell-game-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:game": "vite build --config vite.game.config.js",
+    "lint": "eslint .",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "picture": "node scripts/add-picture.mjs",
+    "validate:content": "node scripts/validate-content.mjs",
+    "validate:self-test": "node scripts/validate-content.mjs --self-test",
+    "copy:export": "node scripts/copy-export.mjs",
+    "check:layout": "node scripts/check-layout.mjs",
+    "check:flow": "node scripts/check-flow.mjs",
+    "check:palettes": "node scripts/check-palettes.mjs",
+    "check:motion": "node scripts/check-motion.mjs",
+    "check": "npm run lint && npm run check:tokens && npm run validate:content && npm run validate:self-test && npm run check:motion && npm run check:palettes"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@dicebear/adventurer": "^9.4.2",
+    "@dicebear/core": "latest",
+    "@fontsource/baloo-2": "latest",
+    "@fontsource/nunito": "latest",
+    "@tailwindcss/vite": "latest",
+    "canvas-confetti": "^1.9.4",
+    "class-variance-authority": "latest",
+    "motion": "^14.14.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "tailwindcss": "latest",
+    "vite": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@eslint/js": "latest",
+    "@iconify-json/ph": "latest",
+    "@playwright/test": "latest",
+    "@svgr/core": "^8.1.0",
+    "@svgr/plugin-jsx": "^8.1.0",
+    "@vitejs/plugin-react": "latest",
+    "eslint": "latest",
+    "eslint-plugin-react-hooks": "latest",
+    "eslint-plugin-react-refresh": "latest",
+    "globals": "latest",
+    "unplugin-icons": "latest"
+  },
+  "description": "Reusable CurioTell React game kit"
+}

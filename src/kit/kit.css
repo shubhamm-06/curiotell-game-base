@@ -1,0 +1,109 @@
+/* Tablet layout. One column and one set of gutters serve every zone, components only read these variables.
+   The breakpoint is 600px. Tailwind md: and every media query in this file use that same number (a media query cannot read a variable,
+   so --bp-tablet documents it and the next line sets Tailwind's md breakpoint from the same value). Phones below 600px are unchanged. */
+@theme{--breakpoint-md:600px}
+:root{--bp-tablet:600px;--col-max:640px;--gutter:24px;--char:96px;--bubble-max:460px}
+@media (min-width:600px){:root{--gutter:32px}}
+@media (min-width:768px){:root{--gutter:48px}}
+@media (min-width:1024px){:root{--gutter:64px}}
+@media (min-width:600px) and (max-height:799.98px){:root{--char:80px}}
+/* The column: min(viewport minus two gutters, 640px), centered. */
+.col{width:min(100% - 2 * var(--gutter), var(--col-max));margin-inline:auto}
+/* Speech bubble: tier tinted edge and hard ledge, like the answer tiles. Colours are mixed from tokens. */
+.speech-bubble{--bubble-edge:color-mix(in srgb,var(--tier) 40%,var(--surface));--bubble-ledge:color-mix(in srgb,var(--tier-dark) 60%,var(--surface));--tail-rise:38px;position:relative;isolation:isolate;transform-origin:0 calc(100% - var(--tail-rise))}
+.bubble-body{position:relative;z-index:1;border-color:var(--bubble-edge);box-shadow:0 4px 0 var(--bubble-ledge)}
+/* The tail is a rounded diamond. The ledge copy sits behind the body, the bordered copy sits on top and hides the seam. */
+.speech-bubble:before,.speech-bubble:after{content:"";position:absolute;left:-9px;width:16px;height:16px;transform:rotate(45deg);border-bottom-left-radius:5px}
+.speech-bubble:before{z-index:0;bottom:calc(var(--tail-rise) - 12px);background:var(--bubble-ledge)}
+.speech-bubble:after{z-index:2;bottom:calc(var(--tail-rise) - 8px);background:var(--surface);border-left:2px solid var(--bubble-edge);border-bottom:2px solid var(--bubble-edge)}
+/* Length classes, picked from the question text length (see lengthClass in steps.js).
+   short: up to 40 characters. medium: 41 to 65. long: 66 to 90. Sizes come from these variables only. */
+.bubble-body{font-size:var(--b-size);line-height:1.25;padding:var(--b-py) var(--b-px)}
+.bubble-short{--b-size:24px;--b-py:16px;--b-px:20px}
+.bubble-medium{--b-size:20px;--b-py:16px;--b-px:16px}
+.bubble-long{--b-size:18px;--b-py:12px;--b-px:16px}
+/* Reserved height: two lines for short, three lines for medium and long, plus padding and the 2px border. */
+.bubble-reserve.bubble-short{min-height:96px}
+.bubble-reserve.bubble-medium,.bubble-reserve.bubble-long{min-height:calc(3 * var(--b-size) * 1.25 + 2 * var(--b-py) + 4px)}
+.speech-bubble[data-length-class="medium"]{--tail-rise:31px}
+.speech-bubble[data-length-class="long"]{--tail-rise:24px}
+.no-tail:before,.no-tail:after{display:none}
+/* Tablet (600px and up): one dialogue box size for every class. Padding 16px 24px, text 24px (long 20px), two lines reserved,
+   text centered vertically, fit-content width up to 460px, character 96px (80px under 800px tall). */
+@media (min-width:600px){
+  .bubble-short,.bubble-medium,.bubble-long{--b-py:16px;--b-px:24px}
+  .bubble-short,.bubble-medium{--b-size:24px}
+  .bubble-long{--b-size:20px}
+  .bubble-body{display:flex;align-items:center}
+  .bubble-reserve.bubble-short,.bubble-reserve.bubble-medium,.bubble-reserve.bubble-long{min-height:calc(2 * var(--b-size) * 1.25 + 2 * var(--b-py) + 4px)}
+  .speech-bubble,.speech-bubble[data-length-class="medium"],.speech-bubble[data-length-class="long"]{--tail-rise:41px}
+  .dialogue>.speech-bubble{flex:0 1 auto;width:fit-content;max-width:min(var(--bubble-max), 100% - var(--char) - 12px)}
+  .dialogue-stack{flex:0 1 auto;width:fit-content;max-width:min(var(--bubble-max), 100% - var(--char) - 12px);align-items:flex-start}
+  .dialogue-stack>.speech-bubble{max-width:100%}
+}
+@media (min-width:600px) and (max-height:799.98px){
+  .speech-bubble,.speech-bubble[data-length-class="medium"],.speech-bubble[data-length-class="long"]{--tail-rise:34px}
+}
+/* Short phones keep the smaller short class from the earlier compaction. */
+@media (max-width:599.98px) and (max-height:699.98px){.bubble-short{--b-size:22px;--b-py:12px}.bubble-long{--b-py:6px}}
+/* Pressed controls drop while their hard ledge shrinks. */
+.pressable:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ledge)}
+/* Spacing: one set of variables for option tiles and the feedback slot. Roomy by default, compact only on short windows. */
+:root{--tile-gap:12px;--tile-min:64px;--tile-py:12px;--hint-slot:108px;--bump:16px;--cloud-py:12px;--hint-text:16px;--hint-lh:1.375;--pic:60px;--card-min:72px;--stack:12px;--card-min-wide:188px;--pic-wide:112px;--bump-c:block}
+@media (min-width:600px){:root{--tile-gap:16px;--tile-min:72px;--stack:16px}}
+/* Tablet and desktop windows under 800px tall: tile minimum height 64px, gap 12px. */
+@media (min-width:600px) and (max-height:799.98px){:root{--tile-gap:12px;--tile-min:64px;--tile-py:8px;--hint-slot:92px;--card-min-wide:128px;--pic-wide:80px;--sec-py:8px}}
+/* Short phones (under 700px tall). */
+@media (max-width:599.98px) and (max-height:699.98px){:root{--tile-gap:clamp(8px, calc(11px + (100dvh - 667px) * 0.0303), 12px);--tile-min:56px;--tile-py:3px;--hint-slot:70px;--bump:8px;--cloud-py:4px;--hint-text:14px;--hint-lh:1.25;--pic:48px;--card-min:60px;--stack:4px;--bump-c:none}}
+.answer-grid{gap:var(--tile-gap)}
+.note-card{box-sizing:border-box;border:2px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 0 var(--line);padding:4px 12px;color:var(--ink)}
+.note-rows{display:flex;flex-direction:column}
+.note-row{box-sizing:border-box;display:grid;grid-template-columns:28px minmax(0,1fr) max-content;align-items:center;column-gap:10px;min-height:44px;padding-block:8px}
+.note-row+.note-row{border-top:2px dotted var(--line)}
+.note-icon-chip{width:28px;height:28px;display:grid;place-items:center;border-radius:9999px;background:var(--tier-light);color:color-mix(in srgb,var(--tier) 70%,var(--ink))}
+.note-label{min-width:0;font-family:var(--font-body);font-size:15px;font-weight:600;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.note-value{margin:0;white-space:nowrap;font-family:var(--font-display);font-size:20px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--ink)}
+.question-dialogue-group{gap:12px}
+.question-header[data-has-note]{padding-block:0}
+@media (max-width:599.98px) and (max-height:699.98px){.note-row{grid-template-columns:24px minmax(0,1fr) max-content;min-height:36px}.note-icon-chip{width:24px;height:24px}.note-icon-chip svg{width:14px;height:14px}.note-label{font-size:14px}.note-value{font-size:18px}}
+@media (min-width:600px){.note-row{grid-template-columns:32px minmax(0,1fr) max-content;min-height:52px}.note-icon-chip{width:32px;height:32px}.note-icon-chip svg{width:18px;height:18px}.note-label{font-size:16px}.note-value{font-size:24px}}
+/* Tablet answers: one full width column for 2 or 3 options, 2 by 2 for 4 options (equal widths, no lone full width tile).
+   Picture cards: 2 in one row, 3 in one row of 3, 4 as 2 by 2. */
+/* Narrow tablets (600 to 679px): two columns of icon tiles leave a label only about 144px, so the chip shrinks to 36px at 6px from the edge
+   and the side padding drops to 46px. Without this a 24 character label takes 3 lines. */
+@media (min-width:600px) and (max-width:679.98px){
+  .answer-grid[data-count="4"]:not([data-kind="cards"]) .answer-tile:has(.tile-chip){padding-inline:46px}
+  .answer-grid[data-count="4"]:not([data-kind="cards"]) .tile-chip{left:6px;width:36px;height:36px}
+  .answer-grid[data-count="4"]:not([data-kind="cards"]) .tile-chip svg{width:24px;height:24px}
+}
+@media (min-width:600px){
+  .answer-grid[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .answer-grid[data-kind="cards"][data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .answer-grid[data-kind="cards"][data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Dense question: four options plus facts. This is the tightest case, so tile padding, tile gap, section spacing and card pictures tighten on every phone. */
+@media (max-width:599.98px){main[data-dense]{--tile-py:6px;--tile-gap:8px;--stack:8px;--pic:52px;--card-min:64px}}
+@media (min-width:600px){main[data-dense]{--card-min-wide:92px;--pic-wide:52px}}
+@media (max-width:599.98px) and (max-height:699.98px){main[data-dense]{--tile-py:3px;--stack:4px;--pic:44px;--card-min:56px}}
+/* Hint cloud: a soft puffy cloud with no border or ledge. The body and the bumps share one fill and one drop shadow. */
+.hint-cloud{--cloud-fill:var(--ok-fill);--cloud-edge:var(--ok-border);--cloud-icon:var(--ok-text);position:relative;width:fit-content;max-width:calc(100% - 32px);padding-top:var(--bump);filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--cloud-edge) 25%,transparent))}
+.hint-no{--cloud-fill:var(--no-fill);--cloud-edge:var(--no-border);--cloud-icon:var(--no-icon)}
+.hint-body{font-size:var(--hint-text);line-height:var(--hint-lh);position:relative;display:flex;align-items:center;gap:8px;padding:var(--cloud-py) 20px;border-radius:28px;background:var(--cloud-fill);color:var(--ink)}
+.hint-icon{color:var(--cloud-icon)}
+.hint-bump{position:absolute;border-radius:9999px;background:var(--cloud-fill)}
+.hint-bump-a{left:12%;width:calc(var(--bump) * 2.6);height:calc(var(--bump) * 2.6);top:calc(var(--bump) * .25)}
+.hint-bump-b{left:36%;width:calc(var(--bump) * 3.4);height:calc(var(--bump) * 3.4);top:0}
+.hint-bump-c{display:var(--bump-c);left:66%;width:calc(var(--bump) * 2.2);height:calc(var(--bump) * 2.2);top:calc(var(--bump) * .4)}
+/* Missing pictures remain visibly identifiable without invented art. */
+.picture-missing{border:2px dashed var(--tier);border-radius:1rem}
+/* Press feedback settles in eighty milliseconds. */
+.pressable{transition:transform 80ms,box-shadow 80ms}
+@media (prefers-reduced-motion:reduce){.pressable{transition:none}}
+/* The app root fills the browser without setting a fixed device height. */
+@layer base{html,body,#root{margin:0;min-width:320px;min-height:100%;font-family:var(--font-body)}}
+/* The body uses token-backed page and ink colors. */
+@layer base{body{background:var(--page);color:var(--ink)}}
+/* Buttons inherit the self-hosted body font. */
+@layer base{button{font:inherit}}
+/* Keyboard focus is visible on every button. */
+@layer base{button:focus-visible{outline:3px solid var(--tier);outline-offset:2px}}

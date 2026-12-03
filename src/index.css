@@ -1,0 +1,15 @@
+@import "@fontsource/baloo-2/700.css";
+@import "@fontsource/baloo-2/800.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/800.css";
+@import "./kit/tokens.css";
+@import "tailwindcss";
+@import "./kit/kit.css";
+/* Short phones (under 700px tall, under 600px wide) use tighter vertical spacing so every answer still fits without scrolling. */
+@custom-variant short (@media (max-height: 699.98px) and (max-width: 599.98px));
+/* Tablet and desktop windows under 800px tall (landscape tablets, laptops) get tighter vertical values. */
+@custom-variant tight (@media (max-height: 799.98px) and (min-width: 600px));
+/* Game and preview screens are viewport-sized; animated entrance offsets must not create page scroll. */
+@layer base{html,body,#root{height:100%;overflow:clip}}
+@theme inline{--color-page:var(--page);--color-surface:var(--surface);--color-line:var(--line);--color-ink:var(--ink);--color-ink-on-gold:var(--ink-on-gold);--color-muted:var(--muted);--color-tier:var(--tier);--color-tier-light:var(--tier-light);--color-tier-dark:var(--tier-dark);--color-gold:var(--gold);--color-gold-ledge:var(--gold-ledge);--color-ok-fill:var(--ok-fill);--color-ok-border:var(--ok-border);--color-ok-ledge:var(--ok-ledge);--color-ok-text:var(--ok-text);--color-no-fill:var(--no-fill);--color-no-border:var(--no-border);--color-no-ledge:var(--no-ledge);--color-no-icon:var(--no-icon);--color-no-text:var(--no-text);--color-disabled-fill:var(--disabled-fill);--color-disabled-ledge:var(--disabled-ledge);--color-chip-fill:var(--chip-fill);--color-chip-text:var(--chip-text);--font-display:"Baloo 2",sans-serif;--font-body:"Nunito",sans-serif}

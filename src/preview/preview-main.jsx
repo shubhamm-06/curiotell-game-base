@@ -1,0 +1,1 @@
+import { createRoot } from 'react-dom/client';import { Preview } from './Preview.jsx';import { MotionProvider } from '../kit/motion-provider.jsx';import '../index.css';createRoot(document.getElementById('root')).render(<MotionProvider><Preview/></MotionProvider>);

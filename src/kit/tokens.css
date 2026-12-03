@@ -1,0 +1,25 @@
+:root{--page:#FAFBFC;--surface:#FFFFFF;--line:#E3E7EE;--ink:#1D2433;--ink-on-gold:#1D2433;--muted:#5E6675;--gold:#F1C40F;--gold-ledge:#B08E00;--ok-fill:#D9F7E8;--ok-border:#00A650;--ok-ledge:#008A45;--ok-text:#00602F;--no-fill:#FFE6D6;--no-border:#F75C03;--no-ledge:#B84300;--no-icon:#C44A00;--no-text:#8F3500;--disabled-fill:#E8EBF0;--disabled-ledge:#D3D8E0;--chip-fill:#E3F1FA;--chip-text:#17587F;--tier:#2274A5;--tier-light:#DCEBF5;--tier-dark:#17557A}
+[data-theme="dark"]{--page:#2D3748;--surface:#3A465A;--line:#4C5A70;--ink:#E6EBF2;--muted:#B0BBCB;--gold:#E6C36A;--gold-ledge:#A08436;--ok-fill:#364A40;--ok-border:#5FB88A;--ok-ledge:#3F9570;--ok-text:#BDE8D2;--no-fill:#4B3F3A;--no-border:#E08A5C;--no-ledge:#A4673F;--no-icon:#C97B4E;--no-text:#F7D2B9;--disabled-fill:#404D61;--disabled-ledge:#333F51;--chip-fill:#3B5872;--chip-text:#BCDCEE}
+[data-tier="1"]{--tier:#F75C03;--tier-light:#FFE6D6;--tier-dark:#B84300}
+[data-theme="dark"][data-tier="1"]{--tier:#E08A5C;--tier-light:#4B3F3A;--tier-dark:#A4673F}
+[data-tier="2"]{--tier:#2274A5;--tier-light:#DCEBF5;--tier-dark:#17557A}
+[data-theme="dark"][data-tier="2"]{--tier:#5E9AC0;--tier-light:#3B5872;--tier-dark:#41789B}
+[data-tier="3"]{--tier:#D90368;--tier-light:#FBDCEB;--tier-dark:#A0024D}
+[data-theme="dark"][data-tier="3"]{--tier:#C4678F;--tier-light:#4B3B49;--tier-dark:#8E4A6C}
+
+/* ---- Palettes other than slate ----
+   The anchors (--page, --surface, --line, --ink, --muted, --gold, --gold-ledge, --a-t1..3, --a-ok, --a-no, --a-ink-on-gold) come from src/kit/palettes.js
+   through src/kit/palette.js. Everything below is derived from them with color-mix, so a palette never lists a derived colour.
+   Slate (the default, no data-palette or data-palette="slate") is not touched by these rules. Its values are the explicit ones above.
+   Percentages: --tint mixes the colour into the surface (16% light, 24% dark). --ledge-mix darkens toward black for ledges and tier-dark.
+   --text-mix mixes the colour with ink for text on a tint. --icon-mix is the same for icons (dark uses the colour itself). */
+[data-palette]:not([data-palette="slate"]){--tint:16%;--ledge-mix:80%;--text-mix:55%;--icon-mix:80%;--ink-on-gold:var(--a-ink-on-gold);
+  --ok-border:var(--a-ok);--ok-fill:color-mix(in srgb,var(--a-ok) var(--tint),var(--surface));--ok-ledge:color-mix(in srgb,var(--a-ok) var(--ledge-mix),black);--ok-text:color-mix(in srgb,var(--a-ok) var(--text-mix),var(--ink));
+  --no-border:var(--a-no);--no-fill:color-mix(in srgb,var(--a-no) var(--tint),var(--surface));--no-ledge:color-mix(in srgb,var(--a-no) var(--ledge-mix),black);--no-icon:color-mix(in srgb,var(--a-no) var(--icon-mix),var(--ink));--no-text:color-mix(in srgb,var(--a-no) var(--text-mix),var(--ink));
+  --disabled-fill:color-mix(in srgb,var(--line) 70%,var(--page));--disabled-ledge:color-mix(in srgb,var(--line) 90%,black);
+  --chip-fill:color-mix(in srgb,var(--a-t2) var(--tint),var(--surface));--chip-text:color-mix(in srgb,var(--a-t2) var(--text-mix),var(--ink));
+  --tier:var(--a-t2);--tier-light:color-mix(in srgb,var(--a-t2) var(--tint),var(--surface));--tier-dark:color-mix(in srgb,var(--a-t2) 72%,black)}
+[data-palette]:not([data-palette="slate"])[data-theme="dark"]{--tint:24%;--ledge-mix:70%;--text-mix:35%;--icon-mix:100%;--disabled-ledge:color-mix(in srgb,var(--line) 68%,black)}
+[data-palette]:not([data-palette="slate"])[data-tier="1"]{--tier:var(--a-t1);--tier-light:color-mix(in srgb,var(--a-t1) var(--tint),var(--surface));--tier-dark:color-mix(in srgb,var(--a-t1) 72%,black)}
+[data-palette]:not([data-palette="slate"])[data-tier="2"]{--tier:var(--a-t2);--tier-light:color-mix(in srgb,var(--a-t2) var(--tint),var(--surface));--tier-dark:color-mix(in srgb,var(--a-t2) 72%,black)}
+[data-palette]:not([data-palette="slate"])[data-tier="3"]{--tier:var(--a-t3);--tier-light:color-mix(in srgb,var(--a-t3) var(--tint),var(--surface));--tier-dark:color-mix(in srgb,var(--a-t3) 72%,black)}
