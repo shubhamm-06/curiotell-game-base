@@ -16,7 +16,8 @@
     "check:flow": "node scripts/check-flow.mjs",
     "check:palettes": "node scripts/check-palettes.mjs",
     "check:motion": "node scripts/check-motion.mjs",
-    "check": "npm run lint && npm run check:tokens && npm run validate:content && npm run validate:self-test && npm run check:motion && npm run check:palettes"
+    "check": "npm run lint && npm run test && npm run check:tokens && npm run validate:content && npm run validate:self-test && npm run check:motion && npm run check:palettes",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -29,6 +30,7 @@
     "@tailwindcss/vite": "latest",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "latest",
+    "howler": "^2.2.4",
     "motion": "^14.14.0",
     "react": "latest",
     "react-dom": "latest",
@@ -42,12 +44,14 @@
     "@playwright/test": "latest",
     "@svgr/core": "^8.1.0",
     "@svgr/plugin-jsx": "^8.1.0",
+    "@types/howler": "^2.2.13",
     "@vitejs/plugin-react": "latest",
     "eslint": "latest",
     "eslint-plugin-react-hooks": "latest",
     "eslint-plugin-react-refresh": "latest",
     "globals": "latest",
-    "unplugin-icons": "latest"
+    "unplugin-icons": "latest",
+    "vitest": "^5.1.2"
   },
   "description": "Reusable CurioTell React game kit"
 }

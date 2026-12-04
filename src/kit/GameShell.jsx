@@ -5,6 +5,7 @@ import { validateGame } from './schema.js'
 import { createFaces } from './character.js'
 import { track } from './track.js'
 import { sendComplete } from './bridge.js'
+import { initAudio, playBgm, playEvent, stopBgm } from './audio/index.js'
 import { getPicture } from './pictures.js'
 import { IntroScreen, QuestionScreen, SceneScreen, LearnScreen, EndScreen } from './screens/Screens.jsx'
 import { useMotionMode, useMotionPreset } from './motion-provider.jsx'
@@ -37,13 +38,15 @@ export function GameShell({ game: source }) {
   const type = stepType(step)
   const total = questionCount(steps)
   const questionNumber = type === 'question' ? questionsBefore(steps, state.index) + 1 : questionsBefore(steps, state.index)
-  const pick = useCallback(index => dispatch({ type: 'PICK', index, correct: step.right.includes(index) }), [step])
+  const pick = useCallback(index => { playEvent('ui.select'); dispatch({ type: 'PICK', index, correct: step.right.includes(index) }) }, [step])
   const advance = useCallback(() => {
     if (stepType(steps[state.index]) === 'question') track('step_completed', { question: questionsBefore(steps, state.index) + 1, correct: state.phase === 'right' }, game)
+    playEvent('ui.confirm')
     dispatch({ type: 'CONTINUE', count: steps.length, nextType: stepType(steps[state.index + 1]) })
   }, [steps, state.index, state.phase, game])
   const close = useCallback(() => {
     track('game_quit', { question: Math.max(questionNumber, 1) }, game)
+    playEvent('ui.tap'); stopBgm()
     dispatch({ type: 'CLOSE' })
   }, [questionNumber, game])
 
@@ -63,6 +66,13 @@ export function GameShell({ game: source }) {
     if (issues.length) console.error('[CurioTell] Invalid content', issues.map(issue => issue.message))
     track('game_opened', {}, game)
   }, [source, game])
+  // Sounds: the audio module unlocks on the first tap. Games add no audio code, the events below are attached here.
+  useEffect(() => initAudio(), [])
+  useEffect(() => {
+    if (state.phase === 'right') playEvent('feedback.right')
+    else if (state.phase === 'wrong') playEvent('feedback.wrong')
+    else if (state.phase === 'end') { stopBgm(); playEvent('finish.celebrate') }
+  }, [state.phase, state.index])
   useEffect(() => {
     if (state.phase === 'end') {
       track('game_completed', { stars: state.stars, questionCount: total }, game)
@@ -90,9 +100,9 @@ export function GameShell({ game: source }) {
   const progress = progressAt(steps, state.index, ['right', 'wrong'].includes(state.phase))
   const bar = { index: progress.current, total: progress.total, stars: state.stars, answered: progress.answered, onClose: close }
   const content = screen === 'intro'
-    ? <IntroScreen title={game.title} ageLabel={game.ageLabel} meta={game.introMeta} illustration={game.illustration} onPlay={() => { track('game_started', {}, game); dispatch({ type: 'PLAY', nextType: stepType(steps[0]) }) }}/>
+    ? <IntroScreen title={game.title} ageLabel={game.ageLabel} meta={game.introMeta} illustration={game.illustration} onPlay={() => { track('game_started', {}, game); playEvent('ui.confirm'); playBgm('music-main'); dispatch({ type: 'PLAY', nextType: stepType(steps[0]) }) }}/>
     : screen === 'end'
-      ? <EndScreen stars={state.stars} total={total} line={game.endLine} onReplay={() => { track('replay_tapped', {}, game); dispatch({ type: 'REPLAY' }) }}/>
+      ? <EndScreen stars={state.stars} total={total} line={game.endLine} onReplay={() => { track('replay_tapped', {}, game); playEvent('ui.confirm'); dispatch({ type: 'REPLAY' }) }}/>
       : screen === 'scene'
         ? <SceneScreen {...bar} lines={step.lines} facts={resolveFacts(step, game.scenes)} first={isFirstScene(steps, state.index)} onContinue={advance} faces={faces}/>
         : screen === 'learn'

@@ -6,6 +6,7 @@ import { CHARACTERS, EXPRESSIONS, createFaces } from '../kit/character.js'
 import { catalogue } from '../kit/motion.js'
 import { PALETTES } from '../kit/palettes.js'
 import { applyPalette } from '../kit/palette.js'
+import { AUDIO_EVENTS, SOUND_KEYS, initAudio, playBgm, playEvent, stopBgm, unlockAudio, useAudio } from '../kit/audio/index.js'
 
 // The density level (0 to 3) is written by the kit on the screen root inside the frame. The frame is on the same origin, so it is read from there.
 function PreviewFrame({ src, width, height, onDensity }) {
@@ -47,6 +48,24 @@ const SWATCHES = [['page', 'Page'], ['surface', 'Surface'], ['line', 'Line'], ['
 function PaletteShot({ src, label }) {
   const scale = 0.5
   return <div style={{ width: 390 * scale + 4, height: 844 * scale + 4 }}><iframe title={label} src={src} width={390} height={844} loading="lazy" className="origin-top-left rounded-2xl border-2 border-line" style={{ transform: `scale(${scale})` }} /></div>
+}
+// Audio section: one button per event, plus music and sound toggles. Rapid repeats are dropped by the rate limit (coin.drop 500ms, others 60ms).
+function AudioSection() {
+  const { music, sfx, setMusicEnabled, setSfxEnabled } = useAudio()
+  useEffect(() => initAudio(), [])
+  const play = name => { unlockAudio(); playEvent(name) }
+  const toggle = 'flex items-center gap-2 font-body text-base font-extrabold'
+  return <section className="my-6 rounded-2xl border-2 border-line bg-surface p-4" aria-labelledby="audio-title">
+    <h2 id="audio-title" className="m-0 font-display text-2xl font-bold">Audio</h2>
+    <p className="m-0 font-body text-sm font-bold text-muted">{SOUND_KEYS.length} sound files found. Each button plays the sound attached to that event. Games call playEvent(name) only.</p>
+    <div className="mt-3 flex flex-wrap items-center gap-4">
+      <label className={toggle}><input type="checkbox" checked={music} onChange={event => setMusicEnabled(event.target.checked)}/> Music</label>
+      <label className={toggle}><input type="checkbox" checked={sfx} onChange={event => setSfxEnabled(event.target.checked)}/> Sounds</label>
+      <button type="button" className="rounded-lg border-2 border-line bg-page px-3 py-1 font-body text-sm font-extrabold" onClick={() => { unlockAudio(); playBgm('music-main') }}>Play music</button>
+      <button type="button" className="rounded-lg border-2 border-line bg-page px-3 py-1 font-body text-sm font-extrabold" onClick={stopBgm}>Stop music</button>
+    </div>
+    <div className="mt-3 flex flex-wrap gap-2">{Object.keys(AUDIO_EVENTS).map(name => <button key={name} type="button" className="rounded-lg border-2 border-line bg-page px-3 py-2 font-body text-sm font-extrabold" onClick={() => play(name)}>{name}</button>)}</div>
+  </section>
 }
 const card = 'flex flex-col items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4'
 const caption = 'font-body text-sm font-bold text-muted'
@@ -102,6 +121,7 @@ export function Playground() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="motion-title" className="m-0 font-display text-2xl font-bold">Motion</h2><p className="m-0 font-body text-sm font-bold text-muted">Current mode: {value.motion}</p></div><label className="font-body font-bold">Mode<select className="ml-2 rounded-lg border-2 border-line bg-page p-2" value={value.motion} onChange={event => update('motion',event.target.value)}><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label></div>
         <div className="mt-3 overflow-x-auto"><table className="w-full border-collapse text-left font-body"><thead><tr><th className="p-2">Animation</th><th className="p-2">Duration</th><th className="p-2">Replay</th></tr></thead><tbody>{catalogue.map(([id,name,duration])=><tr key={id} className="border-t border-line"><th scope="row" className="p-2 font-bold">{id} · {name}</th><td className="p-2 text-sm">{duration}</td><td className="p-2"><button type="button" className="pressable min-h-11 rounded-xl border-2 border-line bg-page px-4 font-bold" onClick={()=>replayAnimation(id)}>Replay</button></td></tr>)}</tbody></table></div>
       </section>
+      <AudioSection />
       <h2 className="font-display text-2xl font-bold">Answer tiles</h2>
       <p className="font-body text-sm font-bold text-muted">Tiles are shown at their real phone size (327px wide).</p>
       {Object.entries(rows).map(([kind, kindRows]) => <section key={kind} className="mb-6">

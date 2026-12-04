@@ -8,7 +8,7 @@ async function walk(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
     if (e.isDirectory()) await walk(p)
-    else if (path.extname(p) !== '.png' && !allowed.includes(p.replaceAll('\\', '/'))) {
+    else if (!['.png', '.wav', '.mp3'].includes(path.extname(p)) && !allowed.includes(p.replaceAll('\\', '/'))) {
       const s = await readFile(p, 'utf8')
       if (/#[\da-f]{3,8}\b|\brgb\s*\(|\bhsl\s*\(/i.test(s)) bad.push(p)
     }
