@@ -1,138 +1,169 @@
-/* Tablet layout. One column and one set of gutters serve every zone, components only read these variables.
-   The breakpoint is 600px. Tailwind md: and every media query in this file use that same number (a media query cannot read a variable,
-   so --bp-tablet documents it and the next line sets Tailwind's md breakpoint from the same value). Phones below 600px are unchanged. */
-@theme{--breakpoint-md:600px}
-:root{--bp-tablet:600px;--col-max:640px;--gutter:24px;--char:96px}
-@media (min-width:600px){:root{--gutter:32px}}
-@media (min-width:768px){:root{--gutter:48px}}
-@media (min-width:1024px){:root{--gutter:64px}}
-@media (min-width:600px) and (max-height:799.98px){:root{--char:80px}}
-/* The column: min(viewport minus two gutters, 640px), centered. */
-.col{width:min(100% - 2 * var(--gutter), var(--col-max));margin-inline:auto}
-/* Speech bubble: tier tinted edge and hard ledge, like the answer tiles. Colours are mixed from tokens. */
-.speech-bubble{--bubble-edge:color-mix(in srgb,var(--tier) 40%,var(--surface));--bubble-ledge:color-mix(in srgb,var(--tier-dark) 60%,var(--surface));--tail-rise:38px;position:relative;isolation:isolate;transform-origin:0 calc(100% - var(--tail-rise))}
-.bubble-body{position:relative;z-index:1;border-color:var(--bubble-edge);box-shadow:0 4px 0 var(--bubble-ledge)}
-/* The tail is a rounded diamond. The ledge copy sits behind the body, the bordered copy sits on top and hides the seam. */
-.speech-bubble:before,.speech-bubble:after{content:"";position:absolute;left:-9px;width:16px;height:16px;transform:rotate(45deg);border-bottom-left-radius:5px}
-.speech-bubble:before{z-index:0;bottom:calc(var(--tail-rise) - 12px);background:var(--bubble-ledge)}
-.speech-bubble:after{z-index:2;bottom:calc(var(--tail-rise) - 8px);background:var(--surface);border-left:2px solid var(--bubble-edge);border-bottom:2px solid var(--bubble-edge)}
-/* Length classes, picked from the question text length (see lengthClass in steps.js).
-   short: up to 40 characters. medium: 41 to 65. long: 66 to 90. Sizes come from these variables only. */
-.bubble-body{--b-py:10px;--b-px:14px;--b-pe:min(var(--b-py),var(--d-bubble-py,var(--b-py)));font-size:var(--b-size);line-height:1.25;padding:var(--b-pe) var(--b-px)}
-/* Wrapping: break only between words (the non-breaking spaces from glueAmounts keep "a ₹60 toy" together) and let the browser avoid a short last line. */
-.bubble-body{overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:wrap}
-@supports (text-wrap:pretty){.bubble-body{text-wrap:pretty}}
-.bubble-short{--b-size:24px}
-.bubble-medium{--b-size:20px}
-.bubble-long{--b-size:18px}
-/* Reserved height: two lines for short, three lines for medium and long, plus padding and the 2px border. */
-.bubble-reserve.bubble-short{min-height:calc(2 * var(--b-size) * 1.25 + 2 * var(--b-pe) + 4px)}
-.bubble-reserve.bubble-medium,.bubble-reserve.bubble-long{min-height:calc(3 * var(--b-size) * 1.25 + 2 * var(--b-pe) + 4px)}
-.speech-bubble[data-length-class="medium"]{--tail-rise:31px}
-.speech-bubble[data-length-class="long"]{--tail-rise:24px}
-.no-tail:before,.no-tail:after{display:none}
-/* Tablet (600px and up): one dialogue box size for every class. Text 24px (long 20px), two lines reserved,
-   text centered vertically, the bubble fills the row beside the character (96px, or 80px under 800px tall). */
-@media (min-width:600px){
-  .bubble-short,.bubble-medium{--b-size:24px}
-  .bubble-long{--b-size:20px}
-  .bubble-body{display:flex;align-items:center}
-  .bubble-reserve.bubble-short,.bubble-reserve.bubble-medium,.bubble-reserve.bubble-long{min-height:calc(2 * var(--b-size) * 1.25 + 2 * var(--b-pe) + 4px)}
-  .speech-bubble,.speech-bubble[data-length-class="medium"],.speech-bubble[data-length-class="long"]{--tail-rise:41px}
-  .dialogue>.speech-bubble,.dialogue-stack{flex:1 1 0;min-width:0}
+/* The one screen skeleton. Every game screen is the same column, top to bottom:
+   top bar, stage (the question and the play area as one group, centred in the height that is left), guide row, one gold button.
+   Phone, tablet and laptop use the same layout: the column is 640px at most and centred.
+   Vertical sizes scale with the viewport height (dvh) inside clamp(), so there is no density or fit code. No colour values here: tokens only. */
+:root{
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px); /* safe-area insets (index.html has viewport-fit=cover). check:play overrides them to test a notch */
+  --col-max:640px;--gutter:calc(24px + max(var(--sal),var(--sar)));--gap:12px;
+  --top-space:12px;--bottom-space:26px; /* the button ledge is 5px, so 26px leaves 21px below it (the minimum is 20px) */
+  --bar:44px;--row:64px;
+  --q-size:clamp(20px,3.4dvh,28px);--char:clamp(48px,9.5dvh,80px);--btn-h:clamp(48px,7.5dvh,58px);--pic:clamp(44px,18dvh,128px)
 }
-@media (min-width:600px) and (max-height:799.98px){
-  .speech-bubble,.speech-bubble[data-length-class="medium"],.speech-bubble[data-length-class="long"]{--tail-rise:34px}
-}
-/* Short phones keep the smaller short class from the earlier compaction. */
-@media (max-width:599.98px) and (max-height:699.98px){.bubble-short{--b-size:22px}}
-/* Pressed controls drop while their hard ledge shrinks. */
-.pressable:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ledge)}
-/* Spacing: one set of variables for option tiles and the feedback slot. Roomy by default, compact only on short windows. */
-:root{--chip-py:8px;--tile-gap:12px;--tile-min:64px;--tile-py:12px;--hint-slot:108px;--bump:16px;--cloud-py:12px;--hint-text:16px;--hint-lh:1.375;--pic:60px;--card-min:72px;--stack:12px;--card-min-wide:188px;--pic-wide:112px;--bump-c:block}
-@media (min-width:600px){:root{--tile-gap:16px;--tile-min:72px;--stack:16px}}
-/* Tablet and desktop windows under 800px tall: tile minimum height 64px, gap 12px. */
-@media (min-width:600px) and (max-height:799.98px){:root{--chip-py:8px;--tile-gap:12px;--tile-min:64px;--tile-py:8px;--hint-slot:92px;--card-min-wide:128px;--pic-wide:80px;--sec-py:8px}}
-/* Short phones (under 700px tall). */
-@media (max-width:599.98px) and (max-height:699.98px){:root{--chip-py:4px;--tile-gap:clamp(8px, calc(11px + (100dvh - 667px) * 0.0303), 12px);--tile-min:56px;--tile-py:3px;--hint-slot:70px;--bump:8px;--cloud-py:4px;--hint-text:14px;--hint-lh:1.25;--pic:48px;--card-min:60px;--stack:4px;--bump-c:none}}
-.answer-grid{gap:var(--d-tile-gap,var(--tile-gap))}
-.note-card{box-sizing:border-box;border:2px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 0 var(--line);padding:4px 12px;color:var(--ink)}
-.note-rows{display:flex;flex-direction:column}
-.note-row{box-sizing:border-box;display:grid;grid-template-columns:var(--d-note-chip,var(--note-chip)) minmax(0,1fr) max-content;align-items:center;column-gap:10px;min-height:var(--d-note-row,var(--note-row));padding-block:var(--d-note-pad,8px)}
-.note-row+.note-row{border-top:2px dotted var(--line)}
-.note-icon-chip{width:var(--d-note-chip,var(--note-chip));height:var(--d-note-chip,var(--note-chip));display:grid;place-items:center;border-radius:9999px;background:var(--tier-light);color:color-mix(in srgb,var(--tier) 70%,var(--ink))}
-.note-label{min-width:0;font-family:var(--font-body);font-size:var(--d-note-label,var(--note-label));font-weight:600;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
-.note-value{margin:0;white-space:nowrap;font-family:var(--font-display);font-size:var(--d-note-amount,var(--note-amount));font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--ink)}
-.question-dialogue-group{gap:var(--d-group-gap,12px)}
-.note-icon-chip svg{width:var(--d-note-icon,var(--note-icon));height:var(--d-note-icon,var(--note-icon))}
-.question-header[data-has-note]{padding-block:0}
-:root{--note-row:44px;--note-chip:28px;--note-icon:16px;--note-label:15px;--note-amount:20px}
-@media (max-width:599.98px) and (max-height:699.98px){:root{--note-row:36px;--note-chip:24px;--note-icon:14px;--note-label:14px;--note-amount:18px}}
-@media (min-width:600px){:root{--note-row:52px;--note-chip:32px;--note-icon:18px;--note-label:16px;--note-amount:24px}}
-/* Tablet answers: one full width column for 2 or 3 options, 2 by 2 for 4 options (equal widths, no lone full width tile).
-   Picture cards: 2 in one row, 3 in one row of 3, 4 as 2 by 2. */
-/* Narrow tablets (600 to 679px): two columns of icon tiles leave a label only about 144px, so the chip shrinks to 36px at 6px from the edge
-   and the side padding drops to 46px. Without this a 24 character label takes 3 lines. */
-@media (min-width:600px) and (max-width:679.98px){
-  .answer-grid[data-count="4"]:not([data-kind="cards"]) .answer-tile:has(.tile-chip){padding-inline:46px}
-  .answer-grid[data-count="4"]:not([data-kind="cards"]) .tile-chip{left:6px;width:36px;height:36px}
-  .answer-grid[data-count="4"]:not([data-kind="cards"]) .tile-chip svg{width:24px;height:24px}
-}
-@media (min-width:600px){
-  .answer-grid[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .answer-grid[data-kind="cards"][data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .answer-grid[data-kind="cards"][data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-/* Dense question: four options plus facts. This is the tightest case, so tile padding, tile gap, section spacing and card pictures tighten on every phone. */
-@media (max-width:599.98px){main[data-dense]{--tile-py:6px;--tile-gap:8px;--stack:8px;--pic:52px;--card-min:64px}}
-@media (min-width:600px){main[data-dense]{--card-min-wide:92px;--pic-wide:52px}}
-@media (max-width:599.98px) and (max-height:699.98px){main[data-dense]{--tile-py:3px;--stack:4px;--pic:44px;--card-min:56px}}
-/* ---- Density ----
-   One hook (src/kit/density.js) measures a question screen and writes main[data-density]: 0, 1, 2 or 3. Level 0 sets nothing, so it is the designed look.
-   Each level sets working values (--d-*) from the base values above and never above them (min()), so a level can only make things smaller.
-   Parts read var(--d-x, var(--x)). Floors no level goes below: answer tiles 48px, question text 18px, other text 14px, note rows 36px, 8px between stacked blocks. */
-main[data-density="1"],main[data-density="2"],main[data-density="3"]{--d-tile-gap:min(var(--tile-gap),10px);--d-stack:calc(var(--stack) * .75);--d-sec-py:calc(var(--sec-py,var(--stack)) * .75);--d-group-gap:10px;--d-ans-pt:16px;--d-hint-slot:min(var(--hint-slot),88px)}
-main[data-density="2"],main[data-density="3"]{--d-tile-min:min(var(--tile-min),52px);--d-card-min:min(var(--card-min),60px);--d-pic:min(var(--pic),44px);--d-card-min-wide:min(var(--card-min-wide),120px);--d-pic-wide:min(var(--pic-wide),64px);
-  --d-stack:calc(var(--stack) * .6);--d-sec-py:calc(var(--sec-py,var(--stack)) * .6);--d-group-gap:8px;--d-ans-pt:12px;--d-hdr-max:64px;--d-char-max:72px;--d-bubble-py:10px;--d-chip-py:6px;
-  --d-note-row:min(var(--note-row),40px);--d-note-chip:min(var(--note-chip),26px);--d-note-icon:min(var(--note-icon),15px);--d-note-label:min(var(--note-label),14px);--d-note-amount:min(var(--note-amount),19px);--d-note-pad:6px;
-  --d-bump:min(var(--bump),12px);--d-cloud-py:min(var(--cloud-py),8px);--d-hint-slot:min(var(--hint-slot),72px)}
-main[data-density="3"]{--d-tile-gap:min(var(--tile-gap),8px);--d-tile-min:min(var(--tile-min),48px);--d-card-min:min(var(--card-min),52px);--d-pic:min(var(--pic),40px);--d-card-min-wide:min(var(--card-min-wide),96px);--d-pic-wide:min(var(--pic-wide),48px);
-  --d-stack:calc(var(--stack) * .5);--d-sec-py:calc(var(--sec-py,var(--stack)) * .5);--d-ans-pt:8px;--d-hdr-max:56px;--d-char-max:64px;--d-bubble-py:8px;--d-chip-py:4px;
-  --d-note-row:min(var(--note-row),36px);--d-note-chip:min(var(--note-chip),24px);--d-note-icon:min(var(--note-icon),14px);--d-note-amount:min(var(--note-amount),18px);
-  --d-bump:min(var(--bump),8px);--d-cloud-py:min(var(--cloud-py),4px);--d-hint-text:min(var(--hint-text),14px);--d-hint-lh:min(var(--hint-lh),1.25);--d-bump-c:none;--d-hint-slot:min(var(--hint-slot),56px)}
-/* Tablets and desktops (600px and up) stay one step roomier than phones at the same level: note rows 52, 48, 44, 40px. */
-@media (min-width:600px){
-  main[data-density="1"]{--d-note-row:48px;--d-note-chip:30px;--d-note-icon:17px;--d-note-amount:22px}
-  main[data-density="2"]{--d-note-row:44px;--d-note-chip:28px;--d-note-icon:16px;--d-note-label:15px;--d-note-amount:20px}
-  main[data-density="3"]{--d-note-row:40px;--d-note-chip:26px;--d-note-icon:15px;--d-note-label:14px;--d-note-amount:19px}
-}
-/* The measurement sees the settled layout: entrance animations are switched off while measureFit() reads positions. */
-main[data-measuring] *{transform:none !important;translate:none !important;rotate:none !important;scale:none !important;transition:none !important}
-/* Header height and character size are capped by the level. */
-.top-bar{max-height:var(--d-hdr-max,none)}
-.char-idle{max-width:var(--d-char-max,none);max-height:var(--d-char-max,none)}
-/* The answers area keeps content that does not fit anchored at the top. Plain centering would overflow upward over the note card. */
-.answers-area{align-items:flex-start;align-items:safe center}
-/* Hint cloud: a soft puffy cloud with no border or ledge. The body and the bumps share one fill and one drop shadow. */
-.hint-cloud{--cloud-fill:var(--ok-fill);--cloud-edge:var(--ok-border);--cloud-icon:var(--ok-text);position:relative;width:fit-content;max-width:calc(100% - 32px);padding-top:var(--d-bump,var(--bump));filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--cloud-edge) 25%,transparent))}
-.hint-no{--cloud-fill:var(--no-fill);--cloud-edge:var(--no-border);--cloud-icon:var(--no-icon)}
-.hint-body{font-size:var(--d-hint-text,var(--hint-text));line-height:var(--d-hint-lh,var(--hint-lh));position:relative;display:flex;align-items:center;gap:8px;padding:var(--d-cloud-py,var(--cloud-py)) 20px;border-radius:28px;background:var(--cloud-fill);color:var(--ink)}
-.hint-icon{color:var(--cloud-icon)}
-.hint-bump{position:absolute;border-radius:9999px;background:var(--cloud-fill)}
-.hint-bump-a{--b:var(--d-bump,var(--bump));left:12%;width:calc(var(--b) * 2.6);height:calc(var(--b) * 2.6);top:calc(var(--b) * .25)}
-.hint-bump-b{--b:var(--d-bump,var(--bump));left:36%;width:calc(var(--b) * 3.4);height:calc(var(--b) * 3.4);top:0}
-.hint-bump-c{--b:var(--d-bump,var(--bump));display:var(--d-bump-c,var(--bump-c));left:66%;width:calc(var(--b) * 2.2);height:calc(var(--b) * 2.2);top:calc(var(--b) * .4)}
-/* Missing pictures remain visibly identifiable without invented art. */
-.picture-missing{border:2px dashed var(--tier);border-radius:1rem}
-/* Press feedback settles in eighty milliseconds. */
+.col{width:min(100% - 2 * var(--gutter),var(--col-max));margin-inline:auto;box-sizing:border-box}
+.frame{box-sizing:border-box;display:flex;flex-direction:column;gap:var(--gap);height:100dvh;padding:calc(var(--top-space) + var(--sat)) 0 calc(var(--bottom-space) + var(--sab));background:var(--page);color:var(--ink)}
+.frame>.stage{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center} /* spare height goes evenly above and below the group */
+.group{display:flex;flex-direction:column;gap:var(--gap);min-height:0}
+
+/* Zone a: top bar. Close, progress, stars. */
+.top-bar{display:flex;align-items:center;gap:8px;height:var(--bar)}
+.bar-btn{display:grid;flex:none;place-items:center;width:44px;height:44px;padding:0;border-radius:9999px;background:var(--surface);color:var(--ink)}
+.progress{display:flex;flex:1;min-width:0;gap:4px}
+
+/* Zone b: the question. Scene and learn text use the same zone. Variants share one grid cell, so the zone keeps the height of the longest one. */
+.question{display:grid;grid-template-columns:minmax(0,1fr);margin-block:0;text-align:center;font-family:var(--font-display);font-size:var(--q-size);font-weight:800;line-height:1.2;text-wrap:balance;overflow-wrap:break-word;color:var(--ink)}
+.question>*{grid-area:1/1;margin:0;min-width:0}
+.question .stack{display:flex;flex-direction:column;gap:6px}
+.ghost{visibility:hidden}
+
+/* Zone c: the play area, directly under the question. It is as tall as its content. Pictures are the hero. */
+.play{display:flex;flex:0 1 auto;flex-direction:column;gap:var(--gap);min-height:0}
+.play>*{flex:none}
+.play>.tiles{flex:0 1 auto;min-height:0}
+
+/* Zone d: the guide row. The character with the feedback bubble beside it. The height is reserved by the longest line, so nothing jumps. */
+.guide{display:flex;align-items:center;gap:14px;min-height:var(--char)}
+.guide-char{display:block;flex:none;width:var(--char);height:var(--char)}
+.guide-char img{display:block;width:100%;height:100%;object-fit:contain}
+.guide-body{display:grid;flex:1;min-width:0}
+.guide-body>*{grid-area:1/1;align-self:center}
+.bubble{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;border:2px solid var(--line);border-radius:18px;background:var(--surface);font-family:var(--font-body);font-size:15px;font-weight:800;line-height:1.25;text-align:left;overflow-wrap:break-word;color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.bubble>span{min-width:0}
+.bubble:before{content:"";position:absolute;left:-8px;top:50%;width:12px;height:12px;translate:0 -50%;rotate:45deg;border-left:2px solid;border-bottom:2px solid;border-color:inherit;border-bottom-left-radius:4px;background:inherit}
+.bubble[data-tone="ok"]{border-color:var(--ok-border);background:var(--ok-fill);color:var(--ok-text);box-shadow:0 3px 0 var(--ok-ledge)}
+.bubble[data-tone="no"]{border-color:var(--no-border);background:var(--no-fill);color:var(--no-text);box-shadow:0 3px 0 var(--no-ledge)}
+.bubble[data-tone="info"]{border-color:var(--tier);background:var(--tier-light);box-shadow:0 3px 0 var(--tier-dark)}
+.bubble svg{flex:none}
+.bubble[data-tone="ok"] svg{color:var(--ok-text)}
+.bubble[data-tone="no"] svg{color:var(--no-icon)}
+
+/* Zone e: the gold button. */
+.btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--btn-h);border-radius:18px;font-family:var(--font-display);font-size:20px;font-weight:700;box-shadow:0 5px 0 var(--ledge)}
+.btn[data-variant="gold"]{--ledge:var(--gold-ledge);background:var(--gold);color:var(--ink-on-gold)}
+.btn[data-variant="disabled"]{--ledge:var(--disabled-ledge);background:var(--disabled-fill);color:var(--muted)}
 .pressable{transition:transform 80ms,box-shadow 80ms}
+.pressable:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ledge)}
 @media (prefers-reduced-motion:reduce){.pressable{transition:none}}
-/* The app root fills the browser without setting a fixed device height. */
-@layer base{html,body,#root{margin:0;min-width:320px;min-height:100%;font-family:var(--font-body)}}
-/* The body uses token-backed page and ink colors. */
-@layer base{body{background:var(--page);color:var(--ink)}}
-/* Buttons inherit the self-hosted body font. */
-@layer base{button{font:inherit}}
-/* Keyboard focus is visible on every button. */
-@layer base{button:focus-visible{outline:3px solid var(--tier);outline-offset:2px}}
-.kit-icon{display:inline-flex;flex:none;line-height:0}.kit-icon svg{display:block;width:100%;height:100%}
+@layer base{button:focus-visible{outline:3px solid var(--tier);outline-offset:2px}button{cursor:pointer}}
+
+/* Answer states: tiles, cards and choices share them. Each state has a cue besides colour (a check, a lightbulb or dimming). */
+.tone-default{border-color:var(--line);background:var(--surface);color:var(--ink);--ledge:var(--line)}
+.tone-picked{border-color:var(--tier);background:var(--tier-light);color:var(--ink);--ledge:var(--tier-dark)}
+.tone-correct{border-color:var(--ok-border);background:var(--ok-fill);color:var(--ok-text);--ledge:var(--ok-ledge)}
+.tone-incorrect{border-color:var(--no-border);background:var(--no-fill);color:var(--no-text);--ledge:var(--no-ledge)}
+.tone-dimmed{border-color:var(--line);background:var(--surface);color:var(--muted);--ledge:var(--line);opacity:.55}
+.badge{position:absolute;display:grid;place-items:center;width:28px;height:28px}
+.tone-correct .badge{color:var(--ok-text)}
+.tone-picked .badge{color:var(--tier-dark)}
+.tone-incorrect .badge{color:var(--no-icon)}
+
+/* Amount and list answers: a column of tiles that share the height they get (44px at least). */
+.tiles{display:flex;flex-direction:column;gap:8px;width:100%}
+.tile{position:relative;box-sizing:border-box;display:flex;flex:0 1 56px;align-items:center;justify-content:center;min-height:44px;padding:4px 48px;border-width:2px;border-style:solid;border-radius:20px;box-shadow:0 5px 0 var(--ledge);font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.15;text-align:center}
+.tile[data-lead="true"]{padding-inline:52px}
+.tile .badge{right:10px;top:50%;translate:0 -50%}
+.tile-chip{position:absolute;left:6px;top:50%;translate:0 -50%;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--tier-light);color:var(--tier-dark)}
+.tile-chip img{width:26px;height:26px;object-fit:contain}
+.tile-label{min-width:0;overflow-wrap:break-word;text-wrap:balance}
+
+/* Picture cards: two side by side (the hero), or three in a row, or two by two for four. Equal height. Picture on top, then the label, then the price on a large tag. */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);width:100%}
+.cards[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr));--pic:clamp(36px,9dvh,80px)}
+.cards[data-count="4"]{--pic:clamp(32px,8dvh,72px)}
+.cards[data-items="true"]{--pic:clamp(44px,11dvh,88px)} /* the pay step keeps the same card size from the first pick to the sum */
+.pick-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 6px;border-width:2px;border-style:solid;border-radius:20px;box-shadow:0 5px 0 var(--ledge);font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.15;text-align:center}
+.cards[data-count="4"] .pick-card{padding-block:6px;gap:4px}
+.pick-card .badge{top:6px;right:6px;width:24px;height:24px}
+.pick-pic{display:block;width:var(--pic);height:var(--pic);max-width:100%;object-fit:contain}
+.pick-label{min-width:0;overflow-wrap:break-word}
+.pick-price{display:flex;align-items:center;justify-content:center;gap:6px}
+.pick-item{flex:none;width:34px;height:34px;object-fit:contain}
+
+/* Money: one part draws a note (from ₹10 up) or a coin (below that) with its value. The wallet is one note and the change is one coin. */
+.money{box-sizing:border-box;display:inline-grid;flex:none;place-items:center;font-family:var(--font-display);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.money-note{position:relative;border:2px solid var(--note-edge);border-radius:8px;background:var(--note-fill);color:var(--note-ink);box-shadow:0 3px 0 var(--note-edge)}
+.money-note:before{content:"";position:absolute;inset:4px;border:1.5px dashed var(--note-edge);border-radius:5px;opacity:.55;pointer-events:none}
+.money-coin{border:3px solid var(--gold-ledge);border-radius:9999px;background:var(--gold);color:var(--ink-on-gold)}
+.money-note.money-sm{width:68px;height:38px;font-size:18px}
+.money-note.money-md{width:96px;height:54px;font-size:24px}
+.money-note.money-lg{width:128px;height:72px;font-size:32px}
+.money-coin.money-sm{width:40px;height:40px;font-size:17px}
+.money-coin.money-md{width:56px;height:56px;font-size:23px}
+.money-coin.money-lg{width:76px;height:76px;font-size:30px}
+.fly-clone{margin:0}
+
+/* Price tag: the amount, large. It names a price, so it never shows a count of anything else. */
+.price-tag{display:inline-flex;align-items:center;justify-content:center;padding:2px 12px 3px;border:2px solid var(--tier);border-radius:6px 14px 14px 6px;background:var(--tier-light);color:var(--ink);font-family:var(--font-display);font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.price-tag.price-sm{padding:1px 8px 2px;font-size:18px}
+
+/* The picture sum on the pay step: the note, minus, the item with its price, equals, and a ? that becomes the change coin. The blocks slot below keeps its height, so a counting aid never moves the choices. */
+.sum-wrap{display:flex;flex-direction:column;gap:8px}
+.sum{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.sum .op{font-family:var(--font-display);font-size:26px;font-weight:800;line-height:1;color:var(--muted)}
+.sum-item{display:flex;align-items:center;gap:6px}
+.sum-pic{flex:none;width:34px;height:34px;object-fit:contain}
+.sum-box{display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;border:2px dashed var(--tier);border-radius:12px;background:var(--tier-light);color:var(--tier-dark);font-family:var(--font-display);font-size:22px;font-weight:800;line-height:1}
+.blocks-slot{height:20px}
+.blocks{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;height:20px}
+.bar-block{box-sizing:border-box;border:2px solid var(--line);border-radius:5px;background:var(--surface)}
+.bar-block[data-shaded="true"]{border-color:var(--tier-dark);background:var(--tier)}
+
+/* The row of remainder choices. One fixed height. */
+.row3{box-sizing:border-box;display:grid;gap:var(--gap);height:var(--row);padding-bottom:5px}
+.row3[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row3[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.choice{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:100%;padding:0 4px;border-width:2px;border-style:solid;border-radius:20px;box-shadow:0 5px 0 var(--ledge);font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1}
+
+/* Result of Pay and the compare step: two equal cards. */
+.result-cards,.outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:stretch}
+.result-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:10px 6px 12px;border:2px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 4px 0 var(--line)}
+.card-foot{display:grid;place-items:center;min-height:44px}
+.card-label{font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.1}
+.card-art{position:relative;display:grid;place-items:center;width:clamp(44px,13dvh,104px);height:clamp(44px,13dvh,104px)}
+.card-art>img,.card-art>svg{display:block;width:100%;height:100%;object-fit:contain}
+.bag-item{position:absolute;right:-14%;top:-10%;width:52%;height:52%;rotate:25deg}
+.bag-item img{display:block;width:100%;height:100%;object-fit:contain}
+.outcome{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:34px 6px 10px;border:2px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 4px 0 var(--line)}
+.outcome[data-picked="true"]{border-color:var(--tier);box-shadow:0 4px 0 var(--tier-dark)}
+.outcome .pick-pic{--pic:clamp(40px,10dvh,80px)}
+.outcome-label{font-family:var(--font-body);font-size:17px;font-weight:800;line-height:1.15;text-align:center}
+.outcome-amount{font-family:var(--font-display);font-size:22px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.pick-pill{position:absolute;top:6px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:4px;max-width:calc(100% - 12px);padding:2px 8px;border-radius:9999px;background:var(--tier-light);color:var(--ink);font-family:var(--font-body);font-size:14px;font-weight:800;line-height:1.2;white-space:nowrap}
+
+/* The picture row on a story screen: one to three pictures or amounts with an optional label. */
+.art{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:var(--gap);align-items:center}
+.art-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.art-pic{display:block;width:min(100%,clamp(72px,22dvh,168px));aspect-ratio:1;object-fit:contain}
+.art-label{font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.1;text-align:center}
+
+/* Facts. Note card (a question): rows of icon, label and value. Fact cards (a scene). Example card (a learn step). */
+.note-card{box-sizing:border-box;width:100%;padding:2px 12px;border:2px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 0 var(--line);color:var(--ink)}
+.note-rows{margin:0;display:flex;flex-direction:column}
+.note-row{display:grid;grid-template-columns:28px minmax(0,1fr) max-content;align-items:center;column-gap:10px;min-height:34px}
+.note-row+.note-row{border-top:2px dotted var(--line)}
+.note-icon-chip{display:grid;place-items:center;width:24px;height:24px;border-radius:9999px;background:var(--tier-light);color:var(--tier-dark)}
+.note-label{margin:0;min-width:0;font-family:var(--font-body);font-size:15px;font-weight:700;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.note-value{margin:0;white-space:nowrap;font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.fact-grid[data-count="1"]{grid-template-columns:minmax(0,70%);justify-content:center}
+.fact-card{box-sizing:border-box;min-width:0;padding:8px 10px;border:2px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 4px 0 var(--line);text-align:center}
+.fact-label{font-family:var(--font-body);font-size:15px;font-weight:700;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.fact-value{font-family:var(--font-display);font-size:26px;font-weight:800;line-height:1.15}
+.term-card{box-sizing:border-box;padding:12px 16px;border:2px solid var(--tier);border-radius:20px;background:var(--tier-light);box-shadow:0 4px 0 var(--tier-dark);text-align:center;font-family:var(--font-display);font-size:clamp(26px,4.6dvh,36px);font-weight:800;line-height:1.1;overflow-wrap:break-word}
+.example-card{box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 4px 0 var(--line)}
+.example-chip{display:grid;flex:none;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--tier-light);color:var(--tier-dark)}
+.example-text{margin:0;min-width:0;font-family:var(--font-body);font-size:17px;font-weight:700;line-height:1.3;text-align:left;overflow-wrap:break-word}
+.picture-missing{border:2px dashed var(--tier);border-radius:1rem}
+
+/* Icons fill the size they are given. */
+.kit-icon{display:inline-grid;place-items:center;flex:none;overflow:visible}
+.kit-icon svg{display:block;width:100%;height:100%}

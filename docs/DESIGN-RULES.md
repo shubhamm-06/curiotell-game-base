@@ -1,170 +1,72 @@
 # Design rules
 
-For: anyone who reviews a screen or changes the kit. These rules always hold. `npm run check:layout` and `npm run check:palettes` enforce most of them (see [CHECKS.md](CHECKS.md)).
+For: anyone who reviews a screen or changes the kit. `npm run check:play` measures many of these on every screen.
+
+## Design principles
+
+Check every screen of every game against these eleven before it is done. They come first because the rules further down only say how a screen is built, not whether it teaches.
+
+1. **Everything on screen either teaches the idea or can be tapped.** Otherwise remove it. (No price dots, no row of coins that only decorates.)
+2. **Show money as notes and coins using the fewest pieces.** A note from ₹10 up, a coin below that. Never rows of ₹1 coins. Use the one `Money` part.
+3. **Every screen tells the child what is happening, what to do, and after a tap, why.** The guide bubble is never empty: before a tap it says what to do, after a tap it explains why. Every question, scene and learn step has a guide line, and a pay step has one for each moment.
+4. **Set up the story before the first question:** who, what is needed, how much money.
+5. **One idea per screen.** Do not repeat the same fact in two places.
+6. **Counting aids appear only after a not quite answer.** The block bar on the pay step is the example.
+7. **A result screen shows only the result:** no leftover controls, empty containers or loose boxes.
+8. **Keep related things together.** The question and the play area sit together, and spare height goes evenly above and below that group. Money movement is shown as one clear from and to.
+9. **Selected, unselected and disabled states look clearly different.** Unselected: neutral border. Selected: accent border and a check. Disabled: dimmed.
+10. **A screen is done only if its pictures and words make sense to a 6 year old without an adult explaining.** Read it as that child would.
+11. **Things the child must tell apart look different in shape and colour. Things that are the same look identical.** The two stalls differ (a blue rounded awning, a green pointed roof) and the two items are the same.
+
+How `check:play` backs them: it fails on an empty card (principles 1 and 7), an empty guide bubble (3), a dead gap or an uncentred question and play group (8), a progress segment that does not match the stars, and the return of the removed price dots and coin tray (1 and 2). The rest is checked by reading each screen against the list.
+
+## The skeleton
+
+One centred column, 640px at most, the same on phone, tablet and laptop. Top to bottom, on question, pay, compare, scene and learn:
+
+| Zone | Rule |
+| --- | --- |
+| a. Top bar | Close, progress, stars. 44px button. |
+| b. Question | Large centred text across the whole column. No bubble, no character, no chip. Scene and learn text goes here. Other texts of the step are drawn invisibly in the same cell, so the zone never changes height. |
+| c. Play area | Directly under the question, as tall as its content. Pictures are the hero. The question and the play area form one group (the stage) that is centred in the height that is left, so there is no dead gap between them, also on tall screens. When the group changes height it glides to its new place. |
+| d. Guide row | The character with the guide bubble beside it, directly above the button. The bubble is never empty: what to do before a tap, why after it. Its height is reserved by the longest bubble. The face follows the verdict. |
+| e. Gold button | One per screen. |
+
+Spacing: 12px between zones, at least 12px above the top bar and 20px below the button and its 5px ledge (the kit uses 26px), plus the safe-area insets (`viewport-fit=cover`), also on short screens. Sizes scale with the viewport height inside `clamp()` (`--q-size`, `--char`, `--btn-h`, `--pic` in `kit.css`). There is no density or fit code.
 
 ## Rules that always hold
 
-| Rule | What it means | Number |
-| --- | --- | --- |
-| No scrolling | No screen scrolls, at any supported size, theme, tier or palette. Nothing sits outside the viewport. | 0 scrollbars |
-| Tap targets | Every button is large enough to tap. Answer tiles are bigger. | Buttons 44px or more, answer tiles 48px or more (the designed values are larger, see Density) |
-| Text sizes | Question text is never small. Everything else has a floor. | Question text 18px or more, tile labels 16px or more, any other text 14px or more |
-| No clipped text | Text is never cut, ellipsised or hidden. A limit is a validation error, not a cut. | 0 clipped or ellipsised text |
-| Colour is never the only signal | Right and not quite also use an icon (check-circle or lightbulb) and a line of text. | 2 signals besides colour |
-| Contrast | Text against its background. Icons and badges. | Text 4.5:1 (3:1 for bold text of 24px and up), icons 3:1 |
-| One gold button | One gold action per screen: Play, Start, Next, Got it, Continue or Replay. | 1 |
-| Tap then know | Tapping an answer gives the verdict at once. There is no submit step. Answers lock after the tap. | 1 tap |
-| Tokens only | Raw colours (hex, rgb, hsl) live in `src/kit/tokens.css` and `src/kit/palettes.js` only. Every other file reads tokens. | `npm run check:tokens` |
-| Friendly wording | Learner-facing text never uses the banned words. See [AUTHORING.md](AUTHORING.md). | |
-| One column | Every zone of a screen sits in one centered column and shares its left and right edges. | Column 640px at most |
-| No overlap | On a question screen no two blocks overlap (type chip, dialogue, note card, every answer tile, hint cloud, Continue), and the vertical stack keeps clear space between them. | 0px overlap, 8px clear space |
-| No centre overflow | The answers area uses `align-items: safe center`. Content that does not fit stays anchored at the top. Plain `center` would push it up over the note card. | `.answers-area` |
-
-## Size matrix
-
-Every layout check runs each size below, light and dark.
-
-| Size | Device kind |
+| Rule | Number |
 | --- | --- |
-| 360x640 | Short phone (the tightest case) |
-| 375x667 | Small phone |
-| 390x844 | Phone |
-| 600x960 | Narrow tablet (the tablet layout starts at 600px wide) |
-| 700x1000 | Tablet |
-| 768x1024 | Tablet |
-| 820x1180 | Tablet |
-| 1024x768 | Landscape tablet |
-| 1280x720 | Desktop window |
-| 1366x768 | Laptop |
-| 1536x730 | Wide desktop window |
-| 1920x1080 | Full HD desktop |
+| No scrolling, nothing outside the viewport, nothing spilling out of its card | 0 |
+| Buttons and answers | 44px or more. A tile is 56px when there is room. |
+| Text | Never clipped. Question text 20px or more, other text 14px or more. |
+| Colour is never the only signal | A right answer shows check-circle, a not quite answer a lightbulb, a selected card a check, both with text. |
+| Contrast | Text 4.5:1 (3:1 for bold text of 24px and up), icons 3:1 |
+| One gold button, tap then know | One gold action per screen. A tap gives the verdict at once, with no submit step. |
+| Tokens only | Raw colours live in `src/kit/tokens.css`. Every other file reads tokens (`npm run check:tokens`). |
+| Friendly wording | See [AUTHORING.md](AUTHORING.md). |
+| Reduced motion | Animations are skipped. The Pay travel is instant. |
 
-## Layout values
+## Money
 
-| Value | Phone (under 600px wide) | Tablet (600px wide and up) |
-| --- | --- | --- |
-| Column | Viewport minus 24px on each side | 640px at most, centered |
-| Gutter | 24px | 32px from 600px, 48px from 768px, 64px from 1024px |
-| Character | 88px short, 64px medium, 56px long | 96px (80px under 800px tall) |
-| Speech bubble | Length class sets text size, padding 10px 14px | Fills the row beside the character, two lines reserved |
-| Answers | One column | One column for 2 or 3 options, 2 by 2 for 4 |
-| Tile minimum height | 64px (56px under 700px tall) | 72px (64px under 800px tall) |
-| Tile gap | 12px (11px at 375x667) | 16px (12px under 800px tall) |
-| Hint slot | 108px (70px under 700px tall) | 108px (92px under 800px tall) |
-| Gold button | 58px tall (44px under 700px tall), full column width | 64px (56px under 800px tall), full column width |
+One `Money` part draws a note (₹10 and up) or a coin (below ₹10) with its value, from tokens (`--note-fill`, `--note-edge`, `--note-ink`, the gold tokens). The wallet is one ₹10 note. The change is one coin. A price is a `PriceTag`, a large ₹ amount on a tag, with no dots.
 
-Question text size by length:
+## The screens of a pay game
 
-| Class | Length | Font | Phone | Tablet |
-| --- | --- | --- | --- | --- |
-| short | up to 40 characters | Baloo 2 extra bold | 24px | 24px |
-| medium | 41 to 65 | Baloo 2 extra bold | 20px | 24px |
-| long | 66 to 90 | Nunito 800 | 18px | 20px |
-
-Lines allowed on a 375px or 390px phone: short 3, medium 3, long 4.
-
-Under 700px tall on a phone, and under 800px tall from 600px wide, the kit uses its compact values from `kit.css`. A question with four options and a note card is "dense" and tightens its spacing further. Prefer three options when a question has facts.
-
-## Density
-
-A question screen is measured after it renders and packs itself as loosely as it can. The level is written to `main[data-density]` by one hook, `useDensity` in `src/kit/density.js`, and shown next to the size control in the Playground. `kit.css` turns the level into working values (`--d-*`) that the parts read with the designed value as the fallback. A level never makes anything larger than the designed value.
-
-How a level is chosen:
-
-- The screen starts at level 0 and goes up one level at a time until the fit rule in `src/kit/fit.js` finds no problem, or level 3 is reached.
-- A new screen, step, content or viewport size starts again at 0. A phase change inside a step (answer, right, not quite) only re-checks from the current level, so a level never steps down inside a step and nothing flickers.
-- The rule is measured with entrance animations switched off, and a level change is never animated. Everything runs before the browser paints, from a resize, a DOM change or a font load. There are no timers.
-- Before an answer, the hint slot holds an invisible copy of the longer feedback line. The slot has the size of the cloud, so the level is the same in every phase and tapping an answer never resizes the screen.
-
-| Value | Level 0 (designed) | Level 1 | Level 2 | Level 3 |
-| --- | --- | --- | --- | --- |
-| Tile gap | 12px (16px tablet) | 10px at most | 10px at most | 8px at most |
-| Stack gaps (chip, dialogue, note card, answers) | designed | 75% | 60% | 50% |
-| Dialogue to note card | 12px | 10px | 8px | 8px |
-| Answer tile minimum height | 64px or 72px | designed | 52px at most | 48px |
-| Picture card minimum height (phone, tablet) | designed | designed | 60px, 120px at most | 52px, 96px at most |
-| Note card row, phone | 44px (36px under 700px tall) | designed | 40px (chip 26, label 14, amount 19) | 36px (chip 24, icon 14, label 14, amount 18) |
-| Note card row, tablet and desktop | 52px (chip 32, label 16, amount 24) | 48px (chip 30, amount 22) | 44px (chip 28, label 15, amount 20) | 40px (chip 26, label 14, amount 19) |
-| Bubble padding (vertical) | designed | designed | 10px at most | 8px at most |
-| Character | designed | designed | 72px at most | 64px at most |
-| Header height | designed | designed | 64px at most | 56px at most |
-| Hint slot | designed | 88px at most | 72px at most | 56px at most, cloud padding 4px, text 14px |
-
-Floors that no level goes below: answer tiles 48px (never under 44px), question text 18px, every other text 14px, note card rows 36px, amounts never wrap or truncate, 8px of clear space between stacked blocks. If level 3 cannot fit a combination, the layout check lists it with the missing pixels. Fix the content (a shorter question, fewer facts, shorter labels). Do not lower a floor and do not scroll.
-
-## Answer tiles
-
-| Part | Rule |
+| Screen | What shows |
 | --- | --- |
-| Label | Centered, at most 2 lines, never cut. Amount 22px Baloo 2, list 20px Nunito (18px on phones), cards 18px. |
-| Shape | Radius 20px, 2px border, hard ledge shadow |
-| Icon chip (optional) | 44px chip at the left, 28px icon. If one option has an icon, every option has one. |
-| Badge | check-circle or lightbulb, 28px, at the right, only after the answer |
-| States | default, picked, correct, not quite, dimmed. Dimmed stays readable and is never faded with opacity. |
+| Story (scene) | The question zone holds the story lines, the play area the pictures (`art`): a purse and the ₹10 note. The guide says what to do. |
+| Question | Cards: the stall picture, its name, a small item and a large price tag. Unselected cards have a neutral border. The guide says what to do, then why. |
+| Pay, pick | Both item cards stay visible. Tapping the other card switches the pick. There is no collapsed row and no Change button. |
+| Pay, after a pick | One picture sum under the cards: ₹10 note, minus, the item with its price, equals, ?. Then three choices. The picked card has the accent border and a check. |
+| Pay, not quite | Only now a bar of 10 blocks with `price` shaded, and a guide that explains it. The space is reserved, so the choices never move. |
+| Pay, right | The ? becomes the change coin. The guide explains the answer. The button says Pay. |
+| After Pay | The cards, the sum and the choices are removed. The ₹10 note travels to the stall, the change coin comes back to the wallet and the item goes into the bag (about 800ms, instant with reduced motion, sound `coin.drop`). The result is two equal cards: the Stall with the price it keeps, and You with the bag, the item and the change coin. The question says what was paid and left. The button says Compare. |
+| Compare | Two equal cards: the item, `payText`, the change coin, `leftText`. "Your pick" sits over the top padding of the chosen card and moves nothing. The line is in the guide row. The button says Next. |
 
-## Facts
-
-| Size class | Row minimum | Icon chip and icon | Label | Amount |
-| --- | ---: | --- | ---: | ---: |
-| Phone, height 700px or more | 44px | 28px and 16px | 15px | 20px |
-| Short phone, height under 700px | 36px | 24px and 14px | 14px | 18px |
-| Tablet, width 600px or more | 52px | 32px and 18px | 16px | 24px |
-
-The card aligns with the answer column. It sits 12px below the dialogue and uses the existing answer-area spacing below. Labels may wrap; amounts stay on one line. Text uses the muted token and amounts use ink with tabular numerals.
-
-| What | Rule |
-| --- | --- |
-| Count | 1 to 3 per screen, label 16 characters, value 10 |
-| Question screen | One full-column note card, 2px border and 4px bottom ledge, 14px radius, 4px 12px padding. Description-list rows use dotted separators and tier-tinted icon chips. |
-| Scene screen | Cards: label 14px, value Baloo 2 26px. 1 or 2 in a row, 3 in a 2 by 2 grid. |
-
-## Feedback (the hint cloud)
-
-| Rule | Detail |
-| --- | --- |
-| Slot | Reserved above Continue, so answers never jump. Before an answer it holds an invisible copy of the longer feedback line, so the slot already has the height of the cloud. |
-| Content | An icon (check-circle for right, lightbulb for not quite) and one line of 80 characters at most |
-| Wording | Encouraging. Never the banned words. |
-| Live region | The slot has `role="status"` and `aria-live="polite"` |
+The progress segment of a step fills at the same moment its star is earned (a question when it is right, a pay step when Pay is tapped, the compare step when it opens).
 
 ## Tiers
 
-| Tier | Ages | Colour token |
-| --- | --- | --- |
-| 1 | 6 to 8 | Orange (`--tier` from the tier 1 anchor) |
-| 2 | 8 to 11 | Blue |
-| 3 | 11 to 15 | Magenta |
-
-A game sets one tier. The tier colours the bubble edge, tiles, chips, progress and buttons through `--tier`, `--tier-light` and `--tier-dark`. Components never use a tier colour directly.
-
-## Palettes
-
-| Rule | Detail |
-| --- | --- |
-| Choice | One palette per game: `palette` in `src/content.js`. Default `slate`. |
-| Registry | `src/kit/palettes.js`. A palette is twelve anchors for light and for dark: `page`, `surface`, `line`, `ink`, `muted`, `tier1`, `tier2`, `tier3`, `gold`, `goldLedge`, `correct`, `notCorrect`. |
-| Derived colours | Every other colour is derived from the anchors in `tokens.css`. Never add a derived colour to a palette. |
-| Adding one | One new entry in `PALETTES`, then `npm run check:palettes` |
-| Slate | The default. Its values are a regression fixture in `scripts/palette-baseline.json`. Do not change them without updating the fixture on purpose. |
-| Theme | `light` or `dark`. `space` suggests dark and never forces it. |
-| Layout | Never depends on the palette |
-
-Palettes: `slate` (Soft Slate), `candy` (Candy Pop), `jungle` (Jungle Quest), `ocean` (Ocean Splash), `space` (Space Arcade).
-
-## Motion
-
-| Rule | Detail |
-| --- | --- |
-| One home | All timings, springs, easing and variants live in `src/kit/motion.js` |
-| Properties | Animate transform and opacity only |
-| Size | Rotation 8 degrees or less, movement 16px or less (the end screen trophy drop is the exception) |
-| Loops | At most one loop on a screen. The end screen has none. |
-| No flashing | No flashing, screen shake or parallax |
-| Input | Tapping and Continue work while an animation runs |
-| Reduced motion | Movement and confetti are removed. The end screen trophy and stars fade in. Production follows the OS setting. |
-| Confetti | One lazy canvas in `src/kit/celebrate.js`, colours from the gold and correct tokens |
-| Preview | `?motion=full`, `?motion=reduced` or `?motion=off` in development only |
-
-## Decoration
-
-Every shape on screen carries information or frames content: tiles, chips, badges, the progress bar, the speech bubble and its tail, the hint cloud (it shows a verdict) and circular frames around an avatar or the trophy. Do not add shapes that carry nothing, such as blobs, blurred coloured circles or floating background shapes.
+Tier 1 orange (6 to 8), tier 2 blue (8 to 11), tier 3 magenta (11 to 15). The tier sets `--tier`, `--tier-light` and `--tier-dark` through `data-tier`. Everything else is one light theme.

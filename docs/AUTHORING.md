@@ -1,200 +1,72 @@
-# Authoring: the content.js reference
+# Authoring a game
 
-For: whoever writes the content of a game. Read it before you edit `src/content.js`, and run `npm run validate:content` after every edit.
+For: whoever writes `src/content.js`. Run `npm run validate:content` after every edit. Each message names the step and the limit and says what to do. Every limit is in `LIMITS` in `src/kit/steps.js`.
 
-A game is one `game` object with some settings and a flat list of `steps`. There are three step types: question, scene and learn.
-
-## Game fields
-
-| Field | Required | Allowed values and limit |
-| --- | --- | --- |
-| `id` | yes | Text, 60 characters |
-| `title` | yes | Text, 50 characters. Shown on the intro screen. |
-| `tier` | yes | `'1'`, `'2'` or `'3'` (the age bands `'6-8'`, `'8-11'` and `'11-15'` are also accepted) |
-| `palette` | no | An id from `src/kit/palettes.js`: `slate` (default), `candy`, `jungle`, `ocean`, `space` |
-| `theme` | no | `'light'` or `'dark'` |
-| `character` | no | `{ id: 'mira' }`. Ids: `mira` (default), `kabir`, `anaya`, `veer`, `zoya`, `dev`. An unknown id falls back to `mira` and logs a warning. |
-| `ageLabel` | yes | Text, 24 characters, for example `'Ages 8 to 11'` |
-| `introMeta` | yes | Text, 80 characters, the line under the title |
-| `endLine` | yes | Text, 80 characters, shown on the end screen |
-| `illustration` | yes | A picture name for the intro screen (see [ASSETS.md](ASSETS.md)) |
-| `scenes` | no | A dictionary of fact sets reused across steps (see "Scenes and facts") |
-| `steps` | yes | 3 to 10 question steps, 16 steps of all types at most |
-
-An unknown field fails validation with `unknown field "..."`. The older name `questions` still works as an alias of `steps`.
-
-## Step types
-
-| Type | How you write it | Use it for |
-| --- | --- | --- |
-| question | `kind: 'amount'`, `'cards'` or `'list'` (no `type` needed) | One question with 2 to 4 answers |
-| scene | `type: 'scene'` | Setup lines and balances. No answers. |
-| learn | `type: 'learn'` | One new word with a definition and an optional example |
-
-The progress bar and the star counter count question steps only. A scene or learn step never changes them and never earns a star. The button on the first scene of a game says "Start", later scenes say "Next", and a learn step says "Got it".
-
-### Question
-
-| Field | Required | Limit and rules |
-| --- | --- | --- |
-| `kind` | yes | `'amount'` (text answers, optional icon), `'cards'` (picture and label) or `'list'` (text answers, optional picture or icon) |
-| `prompt` | yes | The question, 90 characters. Only the question: setup goes in a scene. |
-| `opts` | yes | 2 to 4 options. Each has `label` (24 characters). `cards` options also need `img`. `icon` is optional (a name from `src/kit/icon-names.js`). `list` options may have `img`. |
-| `right` | yes | Indexes of the right options, starting at 0, for example `[1]` |
-| `ok` | yes | The hint after a right answer, 80 characters |
-| `no` | yes | The hint after a not-quite answer, 80 characters. It also explains the right answer. |
-| `scene` | no | A scene id. Its facts appear in the note card above the answers. |
-| `facts` | no | Own facts, shown after the scene facts. Scene facts plus own facts: 3 at most. |
-| `type` | no | The chip label. Leave it out for "Choose the correct answer". For a matching game use `'Match the following · 1 of 2'` (with the middle dot). Any other text fails validation. |
-
-If one option has an icon, give every option of that question an icon.
-
-Icon names: `coins`, `piggy-bank`, `wallet`, `bank`, `storefront`, `shopping-cart`, `shopping-bag`, `gift`, `hand-coins`, `hand-heart`, `handshake`, `receipt`, `tag`, `calculator`, `chart-line-up`, `target`, `lock`, `house`, `bus`, `pizza`, `book-open`, `star`, `trophy`, `lightbulb`, `check`, `check-circle`, `x`, `arrow-right`, `play`, `arrow-counter-clockwise`, `swap`, `backpack`, `ticket`, `bicycle`, `plant`, `scales`, `clock`, `calendar`, `question`, `sparkle`.
-
-### Scene
-
-| Field | Required | Limit and rules |
-| --- | --- | --- |
-| `type` | yes | `'scene'` |
-| `lines` | yes | 1 or 2 lines, 80 characters each |
-| `scene` | no | A scene id, to show its facts in the scene fact cards |
-| `facts` | no | Own facts. Scene facts plus own facts: 3 at most. 1 or 2 facts sit in one row, 3 form a 2 by 2 grid. |
-
-### Learn
-
-| Field | Required | Limit and rules |
-| --- | --- | --- |
-| `type` | yes | `'learn'` |
-| `term` | yes | One word or short phrase, 24 characters. One term per step. |
-| `text` | yes | The definition, 90 characters, one sentence |
-| `example` | no | `{ icon, text }`. `text` is 80 characters. `icon` is optional (from `icon-names.js`). |
-
-### Scenes and facts
-
-`scenes` holds balances you use in several steps. A step uses one with `scene: 'wallet'`. A fact is `[label, value]`, with an optional third `icon` name. Values are displayed exactly as written. If omitted, the card uses the `coins` icon. Unknown fact icons fall back to `coins` and log one console warning.
+## The game object
 
 ```js
-scenes: { wallet: { facts: [['Wallet', '₹80'], ['Account', '₹120']] } }
+export const game = {
+  meta,                       // id, title, ageLabel, sample, storage { done, audio, review }, reviewSubject, reviewCopy
+  tier: '1',                  // '1' orange (ages 6 to 8), '2' blue (8 to 11), '3' magenta (11 to 15)
+  introMeta: 'One line under the title (80 characters at most)',
+  endLine: 'One line on the end screen (80)',
+  illustration: 'purse',      // a picture name
+  scenes: { shop: { facts: [['Wallet', '₹80']] } },   // optional: facts that scene and question steps can share by id
+  steps: [ /* 3 to 10 progress steps, 16 steps in all */ ]
+}
 ```
 
-Scene ids use letters, numbers and hyphens only.
+There is no theme, palette or character field: the template has one light theme (the tier sets the accent colour) and one guide character.
 
-## All limits
+## Steps
 
-| What | Limit |
-| --- | --- |
-| Question (`prompt`) | 90 characters |
-| Option label | 24 characters, 2 to 4 options |
-| Context: scene line | 80 characters, 1 or 2 lines |
-| Context: learn definition, example | 90, 80 characters |
-| Hint (`ok`, `no`) | 80 characters |
-| Fact label, fact value | 16, 10 characters |
-| Facts on one screen | 1 to 3 |
-| Fact icon | Optional registry name from `src/kit/icon-names.js`; defaults to `coins` |
-| Learn term | 24 characters |
-| Question steps | 3 to 10 |
-| All steps | 16 |
+Every step is drawn on the same skeleton: top bar, **question**, **play area**, **guide row**, one gold button. The question and the play area form one group, centred in the height that is left. The guide row holds the character and a bubble that is never empty: before a tap it says what to do, after a tap it says why. See the Design principles in [DESIGN-RULES.md](DESIGN-RULES.md).
 
-Over a limit is a validation error, never a cut. Text is never truncated or clipped.
+| Step | Fields | The question text is | The play area shows | Button |
+| --- | --- | --- | --- | --- |
+| question | `kind` (`amount`, `cards`, `list`), `prompt` (90), `guide` (80), `opts` (2 to 4), `right` (indexes), `ok` (80), `no` (80), optional `facts` (3), `scene`, `retry` | `prompt` | note card of facts, then the answers | Continue (grey until answered) |
+| scene | `lines` (1 or 2, 80 each), optional `art` (1 to 3), `guide` (80), `scene`, `facts` | the lines | pictures or money, then fact cards | Start (first scene) or Next |
+| learn | `term` (24), `text` (90), optional `example` `{ icon, text (80) }`, optional `guide` (80) | `text` | the term, the example | Got it |
+| pay | `line` (90), `guide`, `ask`, `hint`, `ok` (80 each), `result` (90), `paidGuide` (80), `wallet` (1 to 10), `items` (exactly 2, each with `stall`), `choices` (exactly 3) | `line`, then `result` after Pay | cards, then sum and choices, then the result cards | Pay, then Compare |
+| compare | `heading` (90), `compareLine` (80), `pickLabel` (16), `payText`, `leftText` | `heading` | both outcomes side by side | Next |
 
-Question text picks its own size from its length. You do not set it.
+Question, pay and compare are the progress steps. They fill the progress bar, earn one star each and count toward the minimum of 3. Scene and learn steps never do.
 
-| Class | Length | Text size on a phone |
-| --- | --- | --- |
-| short | up to 40 characters | 24px |
-| medium | 41 to 65 characters | 20px |
-| long | 66 to 90 characters | 18px |
+- **Guide line.** A question's `guide` is said before the first tap, `ok` after a right tap and `no` after a not quite tap. A scene or learn step without a `guide` gets a default ("Read the story. Then tap Start."). Say what to do, not only what you see.
+- **Story first.** Before the first question set up who, what is needed and how much money. A scene's `art` is a list of 1 to 3 parts: `{ img, label? }` for a picture, `{ stall: 'a', label? }` for a stall, or `{ money: 10 }` for a note or a coin.
+- Options: `amount` has `{ label }`. `list` has `{ label, icon? , img? }`. `cards` has `{ img or stall, item?, label, price? }`. `stall: 'a'` or `'b'` draws a market stall (A blue and rounded, B green and pointed) instead of a picture. A `price` (1 to 10) shows a large price tag under the label, and `item` (a picture name) puts a small picture beside the tag, for example the puzzle a stall sells. Give every option a price, or none.
+- `retry: true`: a not quite tap shows `no`, reveals nothing and keeps every option tappable. Without it a not quite tap shows the right answer.
+- Option labels are 24 characters at most. Icon names are in `src/kit/icon-names.js`. Pictures are names in `src/pictures/`.
+- Money: use whole rupees. The wallet is one note (up to ₹10) and the change one coin. Never write the change in content: it is computed.
+
+### Pay and compare example
+
+```js
+{
+  type: 'pay',
+  line: 'Pick a puzzle. How much will you have left?',
+  guide: 'The puzzles are the same. You can pick either one.',      // before a pick
+  ask: 'You give a ₹10 note. How much money comes back?',           // after a pick
+  hint: 'Shaded blocks are paid. Count the blocks that are left.',  // after a not quite choice, with the block bar
+  ok: 'Yes! ₹10 take away ₹{price} leaves ₹{left}.',                // after a right choice
+  result: 'You paid ₹{price}. You have ₹{left} left.',              // replaces the question after Pay
+  paidGuide: 'The stall keeps ₹{price}. ₹{left} comes back to your wallet.',
+  wallet: 10,
+  items: [{ img: 'puzzle', stall: 'a', label: '₹4 puzzle', price: 4 }, { img: 'puzzle', stall: 'b', label: '₹7 puzzle', price: 7 }],  // stall: the variant shown on the result card. Keep the same variant for the same stall on every screen.
+  choices: [3, 4, 6]          // must hold wallet minus each price. The remainder is never written: it is computed.
+},
+{ type: 'compare', heading: 'Both choices work. Here is what changes.', compareLine: 'Same puzzle. The ₹4 stall leaves you ₹3 more.', pickLabel: 'Your pick', payText: 'Pay ₹{price}', leftText: '₹{left} left' }
+```
+
+`guide`, `ask`, `hint`, `ok`, `result`, `paidGuide`, `payText` and `leftText` may use `{price}` and `{left}` only. Their length is checked with the numbers filled in, for each item. A compare step needs a pay step before it and shows both of that step's items. The block bar (10 blocks, `price` shaded) shows only after a not quite choice.
 
 ## Wording rules
 
 | Rule | Detail |
 | --- | --- |
-| Friendly wording | Feedback encourages. Say what to look at again, not what went wrong. Use "not quite" and "try again". |
-| Banned words | `incorrect`, `wrong`, `mistake`, `mistakes`, `fail`, `failed`, `fails`, `bad` and `no`. The validator rejects them in any text the player reads. |
-| No "course" | The word "course" is rejected too. |
-| No em dashes | Use a comma or a full stop. |
-| Rupees | Write the sign `₹`, never `Rs`. |
-| One idea per screen | A screen asks one thing, defines one word or sets one scene. |
-| Say numbers once | Put amounts in scene facts. The question points at them: "How much is in each account?" |
+| Banned words | incorrect, wrong, mistake(s), fail(ed, s), bad, no. Say "not quite" or "try again". |
+| No em dashes, no "course", no "Rs" | Use a comma, a full stop or the ₹ sign. |
+| One idea per line | Put the setup in a scene step and keep only the question in the question. |
+| Limits are errors | Text is never cut. Shorten it. |
 
-Split a long beat. A beat with a setup, a definition and a question is three steps: a scene, a learn and a question. A beat with several sub-answers is one scene and several short questions that share its scene id. Never write one long question with several parts. The tier 3 example below is this pattern.
-
-## Writing for each tier
-
-| Tier | Ages | Colour | What the example below does |
-| --- | --- | --- | --- |
-| 1 | 6 to 8 | Orange | Short questions (the first is 25 characters), one idea per screen, two to four plain options, a learn card without an example, no facts |
-| 2 | 8 to 11 | Blue | A scene with two balances shown as cards, a learn card with an example, all three question kinds |
-| 3 | 11 to 15 | Magenta | A learn card with an example, a scene with three facts, three short questions that share it |
-
-## Pictures
-
-`img` and `illustration` take a picture name such as `'convenience_store'` (lowercase, underscores). The file must exist in `src/pictures/`. A missing picture shows a dashed box with its name and logs `Unknown picture` in the console. Add pictures with the script in [ASSETS.md](ASSETS.md). The end screen always needs `trophy` and `glowing_star`.
-
-## Worked example: tier 1
-
-Pictures used: `purse` (the intro).
-
-```js
-export const game = {
-  id: 'little-savers', title: 'Little Savers', tier: '1', palette: 'candy', character: { id: 'kabir' },
-  ageLabel: 'Ages 6 to 8', introMeta: 'Help Mina save for a toy.', endLine: 'Great choices build money skills.', illustration: 'purse',
-  steps: [
-    { type: 'learn', term: 'Saving', text: 'Saving means keeping some money for later.' },
-    { kind: 'amount', prompt: 'Which stall charges less?', opts: [{ label: '₹5 stall' }, { label: '₹8 stall' }], right: [0], ok: 'The ₹5 stall costs less.', no: 'Compare the two prices again.' },
-    { kind: 'amount', prompt: 'Mina has ₹40 and wants a ₹60 toy. Which plan helps her get the toy sooner than the others?', opts: [{ label: 'Save ₹5 each week' }, { label: 'Spend it today' }], right: [0], ok: 'Saving each week gets her there.', no: 'Look at how the plan adds up.' },
-    { kind: 'amount', prompt: 'Mina wants a toy next week. Which choice helps her save the most money?', opts: [{ label: 'Save a little every week' }, { label: 'Keep it in a safe place!' }, { label: 'Buy a toy right away now' }, { label: 'Give it away to a friend' }], right: [0], ok: 'Saving a little each week adds up.', no: 'Think about what helps most.' }
-  ]
-}
-```
-
-## Worked example: tier 2
-
-This is `src/content.js` as shipped in the base. It uses all three step types and all three question kinds. Pictures used: `purse` (the intro) and `convenience_store`.
-
-```js
-export const game = {
- id:'money-adventure', title:'Money Adventure', tier:'2', introMeta:'Make smart choices as you explore.', endLine:'Great choices build money skills.', ageLabel:'Ages 8 to 11', illustration:'purse', character:{id:'mira'},
- scenes:{ wallet:{ facts:[['Wallet','₹80'],['Account','₹120']] } },
- steps:[
-  {type:'scene',scene:'wallet',lines:['You have ₹80 in your wallet and ₹120 in your account.']},
-  {type:'learn',term:'Saving',text:'Saving means keeping some money for later.',example:{icon:'piggy-bank',text:'You keep ₹20 of your pocket money for next month.'}},
-  {kind:'amount',type:'Choose the correct answer',scene:'wallet',prompt:'Which choice keeps money for later?',opts:[{label:'Spend'},{label:'Save'},{label:'Share'}],right:[1],ok:'Saving keeps money for later.',no:'Think about the goal.'},
-  {kind:'cards',type:'Choose the correct answer',prompt:'Which place sells fresh fruit?',opts:[{img:'convenience_store',label:'Small shop'},{img:'purse',label:'A wallet'}],right:[0],ok:'A small shop can sell fresh fruit.',no:'A wallet holds money, not fruit.'},
-  {kind:'list',type:'Match the following · 1 of 2',prompt:'Which item is a need for school?',opts:[{icon:'book-open',label:'Notebook'},{icon:'gift',label:'Toy'}],right:[0],ok:'A notebook helps with schoolwork.',no:'A toy is fun, but it is not schoolwork.'}
- ]
-}
-```
-
-## Worked example: tier 3
-
-Pictures used: `purse` (the intro).
-
-```js
-export const game = {
-  id: 'work-pay-plan', title: 'Work Pay Plan', tier: '3', palette: 'ocean', character: { id: 'zoya' },
-  ageLabel: 'Ages 11 to 15', introMeta: 'Plan your pay and your loan.', endLine: 'Great choices build money skills.', illustration: 'purse',
-  scenes: { 'plan-split': { facts: [['Main account', '₹700'], ['Second account', '₹0'], ['Work pay', '₹350']] } },
-  steps: [
-    { type: 'learn', term: 'Loan', text: 'A loan is money you borrow and agree to pay back.', example: { icon: 'handshake', text: 'You borrow ₹500 and give it back on Friday.' } },
-    { type: 'scene', scene: 'plan-split', lines: ['Your work pay came in today.', 'You also have a loan to pay back.'] },
-    { kind: 'amount', scene: 'plan-split', prompt: 'How much is in each account?', opts: [{ label: '₹700 and ₹0' }, { label: '₹350 and ₹350' }, { label: '₹0 and ₹700' }], right: [0], ok: 'The main account has ₹700.', no: 'Look at the two accounts again.' },
-    { kind: 'amount', scene: 'plan-split', prompt: 'How much did you earn for work?', opts: [{ label: '₹200' }, { label: '₹350' }, { label: '₹700' }], right: [1], ok: 'Your work pay was ₹350.', no: 'Check the work pay again.' },
-    { kind: 'amount', scene: 'plan-split', prompt: 'What needs to be paid back?', opts: [{ label: '₹200' }, { label: '₹350' }, { label: '₹700' }], right: [0], ok: 'The loan due is ₹200.', no: 'Check the loan due again.' }
-  ]
-}
-```
-
-## Validation
-
-`npm run validate:content` checks `src/content.js` and prints one line per problem. Each line names the step, the limit and what to do.
-
-| Message | Fix |
-| --- | --- |
-| `Step 4: question is 112 characters (limit 90). Put the setup in a scene step before it and keep only the question here.` | Move the setup to a scene |
-| `Step 1: scene has 3 lines (limit 2). Split it into two scene steps, or move a definition into a learn step.` | Split the scene |
-| `Step 3: scene "wallett" is not defined. Add it to scenes in content.js, or fix the id. Known scenes: wallet.` | Fix the id |
-| `Game: palette must be one of "slate", "candy", "jungle", "ocean", "space".` | Use a listed palette |
-| `Game: 2 question steps (minimum 3). Add more question steps. Scene and learn steps do not count.` | Add questions |
-
-Details of every check are in [CHECKS.md](CHECKS.md).
+`src/content.js` holds a short sample with one step of each type. Replace it. `npm run copy:export` writes `docs/copy-review.md` and `.csv` for review (not committed).

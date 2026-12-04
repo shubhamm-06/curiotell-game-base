@@ -38,7 +38,6 @@ import Clock from '~icons/ph/clock-bold?raw'
 import Calendar from '~icons/ph/calendar-bold?raw'
 import Question from '~icons/ph/question-bold?raw'
 import Sparkle from '~icons/ph/sparkle-bold?raw'
-import List from '~icons/ph/list-bold?raw'
 import { ICON_NAMES } from './icon-names.js'
 
 const registry = {
@@ -50,7 +49,7 @@ const registry = {
   'check-circle': CheckCircle, x: X, 'arrow-right': ArrowRight, play: Play,
   'arrow-counter-clockwise': ArrowCounterClockwise, swap: Swap, backpack: Backpack,
   ticket: Ticket, bicycle: Bicycle, plant: Plant, scales: Scales, clock: Clock,
-  calendar: Calendar, question: Question, sparkle: Sparkle, list: List
+  calendar: Calendar, question: Question, sparkle: Sparkle
 }
 
 /** @param {{name:string,size?:number,className?:string}} props */

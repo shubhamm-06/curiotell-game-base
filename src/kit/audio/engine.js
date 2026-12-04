@@ -191,7 +191,9 @@ function stopAllSfx() {
   for (const [key, item] of state.sounds) if (SOUNDS[key]?.kind === 'sfx') { try { item.howl.stop() } catch { /* nothing to stop */ } }
 }
 /** Host mute (not saved): silences everything without changing the player's settings. @param {boolean} muted */
-export function setMuted(muted) { state.muted = Boolean(muted); try { Howler.mute(state.muted) } catch { /* no audio context */ } }
+export function setMuted(muted) { state.muted = Boolean(muted); try { Howler.mute(state.muted) } catch { /* no audio context */ } publish() }
+/** True when the host muted the game or the player turned Sounds off. */
+export function isMuted() { return state.muted || !state.settings.sfx }
 /** Pauses the music and stops effects. Also runs when the tab is hidden. */
 export function pauseAll() {
   state.paused = true

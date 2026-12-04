@@ -1,8 +1,8 @@
-// Raw colour values (hex, rgb, hsl) are allowed only in the two token sources: tokens.css and the palette registry.
+// Raw colour values (hex, rgb, hsl) are allowed only in one place: tokens.css.
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 const root = 'src'
-const allowed = ['src/kit/tokens.css', 'src/kit/palettes.js']
+const allowed = ['src/kit/tokens.css']
 const bad = []
 async function walk(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -16,4 +16,4 @@ async function walk(dir) {
 }
 await walk(root)
 if (bad.length) { console.error('Raw color values found:', bad.join(', ')); process.exit(1) }
-console.log('Token check passed: no raw colors outside tokens.css and palettes.js.')
+console.log('Token check passed: no raw colors outside tokens.css.')

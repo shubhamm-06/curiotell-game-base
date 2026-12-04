@@ -12,7 +12,7 @@ export const AUDIO_EVENTS = Object.freeze({
   'ui.confirm': { sound: 'handover', volume: 0.8, rate: 1, delayMs: 0 },
   'ui.select': { sound: 'tile-place', volume: 0.7, rate: 1, delayMs: 0 },
   'ui.hint': { sound: 'hint', volume: 0.8, rate: 1, delayMs: 0 },
-  // A panel, sheet or menu opens.
+  // A panel or sheet opens.
   'ui.open': { sound: 'stall-open', volume: 0.8, rate: 1, delayMs: 0 },
   'plan.add': { sound: 'tile-place', volume: 0.8, rate: 1, delayMs: 0 },
   'plan.remove': { sound: 'tile-place', volume: 0.7, rate: 0.8, delayMs: 0 },

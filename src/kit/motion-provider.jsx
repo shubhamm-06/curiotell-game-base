@@ -30,3 +30,9 @@ export function useMotionPreset(id, part) {
   const preset = presets[id]?.[part]
   return mode === 'off' ? instantize(preset) : preset
 }
+
+/** True when motion should be skipped: the dev override says so, or the player asked their system for reduced motion. */
+export function useCalm() {
+  const mode = useMotionMode()
+  return mode === 'off' || mode === 'reduced' || (mode === 'system' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true)
+}

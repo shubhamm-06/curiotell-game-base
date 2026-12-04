@@ -1,13 +1,15 @@
-// SAMPLE GAME. Replace this file's meta and steps when starting a new game.
-const id = 'money-adventure'
-const title = 'Money Adventure'
+// Kit sample "Buy a puzzle". Ages 6 to 8, guided, about 2 minutes. Replace everything below when you start a new game (see docs/NEW-GAME.md).
+// Steps: one of each type: scene, learn, question (with retry), pay, compare. Run `npm run validate:content` after editing.
+// See docs/AUTHORING.md for step types, fields and limits.
+const id = 'curiotell-kit-sample'
+const title = 'Kit sample'
 const meta = Object.freeze({
   id,
   title,
-  ageLabel: 'Ages 8 to 11',
+  ageLabel: 'Ages 6 to 8',
   sample: true,
   storage: Object.freeze({
-    save: `curiotell.${id}.save.v1`,
+    done: `curiotell.${id}.done.v1`,
     audio: `curiotell.${id}.audio.v1`,
     review: `curiotell.${id}.review.v1`
   }),
@@ -23,21 +25,62 @@ const meta = Object.freeze({
   })
 })
 
-// A game is a flat list of steps. Run `npm run validate:content` after editing.
-// Step types: question (default), scene, and learn. See docs/AUTHORING.md for fields and limits.
 export const game = {
   meta,
-  tier: '2',
-  introMeta: 'Make smart choices as you explore.',
-  endLine: 'Great choices build money skills.',
+  tier: '1',
+  introMeta: 'Two stalls, one puzzle. Pick a stall and pay.',
+  endLine: 'A lower price leaves you more money in your wallet.',
   illustration: 'purse',
-  character: { id: 'mira' },
-  scenes: { wallet: { facts: [['Wallet', '₹80'], ['Account', '₹120']] } },
   steps: [
-    { type: 'scene', scene: 'wallet', lines: ['You have ₹80 in your wallet and ₹120 in your account.'] },
-    { type: 'learn', term: 'Saving', text: 'Saving means keeping some money for later.', example: { icon: 'piggy-bank', text: 'You keep ₹20 of your pocket money for next month.' } },
-    { kind: 'amount', type: 'Choose the correct answer', scene: 'wallet', prompt: 'Which choice keeps money for later?', opts: [{ label: 'Spend' }, { label: 'Save' }, { label: 'Share' }], right: [1], ok: 'Saving keeps money for later.', no: 'Think about the goal.' },
-    { kind: 'cards', type: 'Choose the correct answer', prompt: 'Which place sells fresh fruit?', opts: [{ img: 'convenience_store', label: 'Small shop' }, { img: 'purse', label: 'A wallet' }], right: [0], ok: 'A small shop can sell fresh fruit.', no: 'A wallet holds money, not fruit.' },
-    { kind: 'list', type: 'Match the following · 1 of 2', prompt: 'Which item is a need for school?', opts: [{ icon: 'book-open', label: 'Notebook' }, { icon: 'gift', label: 'Toy' }], right: [0], ok: 'A notebook helps with schoolwork.', no: 'A toy is fun, but it is not schoolwork.' }
+    // Story: who, what is needed, how much money.
+    {
+      type: 'scene',
+      art: [{ img: 'purse' }, { money: 10 }],
+      lines: ['You want a puzzle.', 'You have ₹10 in your wallet.'],
+      guide: 'Look at your wallet and your ₹10 note. Then tap Start.'
+    },
+    // One new word, with an example.
+    {
+      type: 'learn',
+      term: 'Price',
+      text: 'A price is how much money a thing costs.',
+      example: { icon: 'tag', text: 'A puzzle with a ₹4 tag costs ₹4.' },
+      guide: 'Read the new word. Then tap Got it.'
+    },
+    // A question that lets the child try again. `guide` is said before a tap, `ok` and `no` after it.
+    {
+      kind: 'cards',
+      retry: true,
+      prompt: 'Which stall charges less for the puzzle?',
+      guide: 'Look at both price tags. Tap the stall that asks for less.',
+      opts: [{ stall: 'a', item: 'puzzle', label: 'Stall A', price: 4 }, { stall: 'b', item: 'puzzle', label: 'Stall B', price: 7 }],
+      right: [0],
+      ok: 'Yes! ₹4 is less than ₹7, so this stall charges less.',
+      no: 'Read both prices. Which number is smaller?'
+    },
+    // Pick a puzzle, predict the change, pay. Each item names its stall variant: the first stall is always A (blue), the second B (green).
+    // Lines may use {price} and {left}. The change is wallet minus price and is never written here. `choices` must hold every change.
+    {
+      type: 'pay',
+      line: 'Pick a puzzle. How much will you have left?',
+      guide: 'The puzzles are the same. You can pick either one.',
+      ask: 'You give a ₹10 note. How much money comes back?',
+      hint: 'Shaded blocks are paid. Count the blocks that are left.',
+      ok: 'Yes! ₹10 take away ₹{price} leaves ₹{left}.',
+      result: 'You paid ₹{price}. You have ₹{left} left.',
+      paidGuide: 'The stall keeps ₹{price}. ₹{left} comes back to your wallet.',
+      wallet: 10,
+      items: [{ img: 'puzzle', stall: 'a', label: '₹4 puzzle', price: 4 }, { img: 'puzzle', stall: 'b', label: '₹7 puzzle', price: 7 }],
+      choices: [3, 4, 6]
+    },
+    // Both outcomes side by side, from the same wallet.
+    {
+      type: 'compare',
+      heading: 'Both choices work. Here is what changes.',
+      compareLine: 'Same puzzle. The ₹4 stall leaves you ₹3 more.',
+      pickLabel: 'Your pick',
+      payText: 'Pay ₹{price}',
+      leftText: '₹{left} left'
+    }
   ]
 }

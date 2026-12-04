@@ -21,7 +21,6 @@ export const presets = {
     bubble: { initial: { opacity: 0, scale: 0.92 }, animate: { opacity: 1, x: 0, y: 0, scale: [0.92, 1.04, 1] }, transition: spring('bouncy', 'bubble') },
     character: { initial: { y: 0 }, animate: { y: [0, -4, 0] }, transition: timed('short') }
   },
-  A3: { idle: { animate: { scaleY: [1, 1.02, 1] }, transition: { duration: 3, ease: 'easeInOut', repeat: Infinity } } },
   A4: {
     character: {
       idle: { y: 0, scaleY: 1, scaleX: 1 },
@@ -55,7 +54,6 @@ export const presets = {
     button: { animate: { x: 0, y: 0, scale: [0.96, 1.04, 1] }, transition: timed('base') },
     arrow: { animate: { x: [0, 4, 0] }, transition: timed('base') }
   },
-  A12: { note: { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: timed('micro', { delay: seconds.bubble + seconds.micro }) } },
   B1: { screen: { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 0 }, transition: timed('short') } },
   B2: { hero: { animate: { y: [0, -6, 0, 6, 0] }, transition: { duration: 3.5, ease: 'easeInOut', repeat: Infinity } } },
   B3: {
@@ -71,20 +69,11 @@ export const presets = {
 
 export const instantTransition = { duration: 0, delay: 0 }
 export const confettiSettings = { questionCount: 14, endCounts: [20, 30, 60, 80], spread: 60, velocity: 25, scalar: 0.8, ticks: 70, origins: [0.06, 0.94], zIndex: 2147483647 }
-export const catalogue = [
-  ['A1', 'New question transition', 'Question content slides left and fades; next slides in from right', '180ms out, 280ms in', 'Motion'],
-  ['A2', 'Bubble and expression', 'Bubble pops; character bounces on expression change', '220ms; 200ms', 'Motion'],
-  ['A3', 'Character idle', 'Character breathes gently', '3s loop', 'Motion'],
-  ['A4', 'Character reaction', 'Happy jump or thinking tilt', '400ms', 'Motion'],
-  ['A5', 'Answer tile entrance', 'Tiles rise and fade in with a stagger', `${durationsMs.tile}ms, ${durationsMs.stagger}ms stagger`, 'Motion'],
-  ['A6', 'Correct answer', 'Tile and badge pop; token-colour star burst', `${durationsMs.pop}ms`, 'Motion + canvas-confetti'],
-  ['A7', 'Not quite feedback', 'Tile wiggles; badge pops; answer highlights', `${durationsMs.wiggle}ms; ${durationsMs.highlight}ms delay`, 'Motion'],
-  ['A8', 'Other answers dim', 'Unselected answers fade', `${durationsMs.short}ms`, 'Motion'],
-  ['A9', 'Hint cloud', 'Cloud floats in and icon pops', `${durationsMs.tile}ms; ${durationsMs.micro}ms icon delay`, 'Motion'],
-  ['A10', 'Progress and stars', 'Segment fills, counter swaps, earned star pulses', `${durationsMs.progress}ms; ${durationsMs.short}ms`, 'Motion'],
-  ['A11', 'Continue enabled', 'Button grows once and arrow nudges', `${durationsMs.base}ms`, 'Motion'],
-  ['B1', 'Screen transition', 'Fade through with a short vertical settle', '200ms', 'Motion'],
-  ['B2', 'Intro hero float', 'Hero picture floats gently', '3.5s loop', 'Motion'],
-  ['B3', 'End screen entrance', 'Trophy drops, halo scales, stars pop, footer fades', `${durationsMs.trophy}ms; ${durationsMs.long}ms; ${durationsMs.star}ms stagger; ${durationsMs.trophy}ms delay`, 'Motion'],
-  ['B4', 'End screen celebration', 'Confetti from both bottom corners, scaled by stars', `Up to ${durationsMs.celebrate}ms`, 'canvas-confetti']
-]
+
+/**
+ * The Pay travel, in milliseconds. The note lands at noteMs, the change coin at changeDelayMs + changeMs, the item at itemDelayMs + itemMs.
+ * That is about 800ms. With reduced motion nothing travels and the screen is already in its final state.
+ */
+export const payTravel = { noteMs: 500, changeDelayMs: 400, changeMs: 400, itemDelayMs: 100, itemMs: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+/** How long the paying phase lasts. */
+export const payTravelMs = () => Math.max(payTravel.noteMs, payTravel.changeDelayMs + payTravel.changeMs, payTravel.itemDelayMs + payTravel.itemMs)
