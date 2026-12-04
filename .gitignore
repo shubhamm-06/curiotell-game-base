@@ -8,3 +8,5 @@ docs/copy-review.csv
 docs/copy-review.md
 
 _tmp/
+.env*
+!.env.example

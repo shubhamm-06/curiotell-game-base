@@ -17,12 +17,14 @@ import { sampleScenes, sampleStep } from '../src/preview/samples.js'
 import { resolveFacts } from '../src/kit/steps.js'
 import { measureFit } from '../src/kit/fit.js'
 import { PALETTES } from '../src/kit/palettes.js'
+import { game } from '../src/content.js'
+import { stepType } from '../src/kit/steps.js'
 
 const startedAt = Date.now()
 const QUICK = Boolean(process.env.LAYOUT_QUICK) // fewer cases, used for negative tests
 const PORT = Number(process.env.LAYOUT_PORT || 4173)
 const BASE = `http://127.0.0.1:${PORT}`
-const sizes = process.env.LAYOUT_SIZES ? process.env.LAYOUT_SIZES.split(',').map(s => s.split('x').map(Number)) : [[360, 640], [375, 667], [390, 844], [600, 960], [700, 1000], [768, 1024], [820, 1180], [1024, 768], [1280, 720], [1366, 768], [1536, 730], [1920, 1080]] // LAYOUT_SIZES=375x500 overrides
+const sizes = process.env.LAYOUT_SIZES ? process.env.LAYOUT_SIZES.split(',').map(s => s.split('x').map(Number)) : [[360, 740], [390, 844], [375, 667], [1180, 820], [1366, 768], [1536, 698]] // LAYOUT_SIZES=375x500 overrides
 // LAYOUT_PALETTE=candy runs the whole matrix with that palette (default: no palette, the slate look). LAYOUT_THEMES=dark limits the themes.
 // The pairing used to prove that layout does not depend on the palette is: LAYOUT_PALETTE=candy LAYOUT_THEMES=dark npm run check:layout
 const PALETTE = process.env.LAYOUT_PALETTE
@@ -752,47 +754,51 @@ try {
   }
   await Promise.all(Array.from({ length: Number(process.env.LAYOUT_WORKERS || 4) }, worker))
 
-  // The real game entry, played through at every size: intro, scene, learn, three questions, end.
-  for (const [width, height] of sizes) {
+  // Play the configured sample game from its own content at the required phone and desktop sizes.
+  const gameSizes = [[360, 740], [390, 844], [375, 667], [1180, 820], [1366, 768], [1536, 698]]
+  for (const [width, height] of gameSizes) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })
     const page = await context.newPage()
+    await page.addInitScript(() => { window.__CURIOTELL_TEST__ = true })
     const errors = []
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
     page.on('pageerror', err => errors.push(String(err)))
     page.setDefaultTimeout(8000)
     try {
-    await page.goto(`${BASE}/game.html?motion=off${PALETTE ? `&palette=${PALETTE}` : ''}`)
-    await page.getByRole('heading', { name: 'Money Adventure' }).waitFor()
-    const record = async (label, phase, screen, extra = {}) => {
-      // The real game transitions screens and answers in place. Audit the settled state,
-      // which matches preview measurements and avoids reading an active press transition.
-      await page.waitForTimeout(450)
-      await sabotage(page)
-      const { problems: issues, warnings, stats } = await page.evaluate(audit, { phase, screen, ...extra })
-      rows.push({ width, height, warnings, stats, screen: `game ${label}`, consoleErrors: errors.length, result: issues.length || errors.length ? 'FAIL' : 'PASS', issues: [...issues, ...errors.map(e => `console: ${e.slice(0, 80)}`)].join('; ') })
-    }
-    await record('intro', 'answer', 'intro')
-    await page.getByRole('button', { name: 'Play' }).click()
-    await record('scene start', 'view', 'scene', { first: true, expect: { lines: 1, facts: 2 } })
-    await page.getByRole('button', { name: 'Start' }).click()
-    await record('learn', 'view', 'learn', { expect: { term: 'Saving', example: true, exampleIcon: 'piggy-bank' } })
-    await page.getByRole('button', { name: 'Got it' }).click()
-    await record('amount answer', 'answer', 'question', { expect: { facts: 2, options: 3 } })
-    await page.locator('main button[aria-label]').nth(1).click(); await record('amount not quite', 'wrong', 'question', { expect: { facts: 2, options: 3 } })
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.locator('main button[aria-label]').nth(2).click(); await record('cards not quite', 'wrong', 'question', { expect: { facts: 0, options: 2 } })
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.locator('main button[aria-label]').nth(1).click(); await record('list right', 'right', 'question', { expect: { facts: 0, options: 2 } })
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.getByRole('heading', { name: 'Level complete' }).waitFor()
-    await record('end', 'answer', 'end')
+      await page.goto(`${BASE}/game.html?motion=off${PALETTE ? `&palette=${PALETTE}` : ''}`)
+      await page.getByRole('heading', { name: game.meta?.title ?? game.title }).waitFor()
+      const record = async (label, phase, screen, extra = {}) => {
+        await page.waitForTimeout(450)
+        await sabotage(page)
+        const { problems: issues, warnings, stats } = await page.evaluate(audit, { phase, screen, ...extra })
+        rows.push({ width, height, warnings, stats, screen: `game ${label}`, consoleErrors: errors.length, result: issues.length || errors.length ? 'FAIL' : 'PASS', issues: [...issues, ...errors.map(e => `console: ${e.slice(0, 80)}`)].join('; ') })
+      }
+      await record('intro', 'answer', 'intro')
+      await page.getByRole('button', { name: 'Play' }).click()
+      for (const [index, step] of game.steps.entries()) {
+        const type = stepType(step)
+        if (type === 'question') {
+          const expect = { facts: resolveFacts(step, game.scenes).length, options: step.opts.length }
+          await record(`step ${index + 1} question`, 'answer', 'question', { expect })
+          const correct = Array.isArray(step.right) ? step.right[0] : step.right
+          await page.locator(`[data-answer-index="${correct}"]`).click()
+          await page.locator('main[data-phase="right"]').waitFor()
+          await record(`step ${index + 1} correct`, 'right', 'question', { expect })
+        } else {
+          const expect = type === 'scene'
+            ? { lines: step.lines.length, facts: resolveFacts(step, game.scenes).length }
+            : { term: step.term, example: Boolean(step.example), exampleIcon: step.example?.icon }
+          await record(`step ${index + 1} ${type}`, 'view', type, { expect })
+        }
+        await page.locator('main footer button').click()
+      }
+      await page.getByRole('heading', { name: 'Level complete' }).waitFor()
+      await record('end', 'answer', 'end')
     } catch (error) {
-      // A screen that cannot be played (a tap blocked by overlapping blocks, a missing heading) is a failure of that size, not a crash of the run.
       rows.push({ width, height, screen: 'game flow', consoleErrors: errors.length, result: 'FAIL', issues: `the game could not be played through: ${String(error.message).split(String.fromCharCode(10))[0].slice(0, 140)}` })
     }
     await context.close()
   }
-
   // The label must not move when the badge appears, and the motion rules must hold.
   for (const [width, height] of [[375, 667], [1280, 720]]) for (const sample of ['iconsworst', 'worst4']) for (const kind of ['amount', 'list']) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })

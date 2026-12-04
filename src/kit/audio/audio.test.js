@@ -15,7 +15,7 @@ vi.mock('howler', () => ({ Howl, Howler }))
 
 import { AUDIO_EVENTS } from './events.js'
 import { SOUNDS, SOUND_KEYS, soundKeyFromPath, soundKind } from './sounds.js'
-import { playEvent, resetAudioForTests } from './engine.js'
+import { loadSound, playEvent, resetAudioForTests } from './engine.js'
 
 // A sound file that no event uses yet. Keep this short: a forgotten new file should fail the test, not hide in this list.
 const ALLOWED_UNUSED = []
@@ -67,7 +67,14 @@ describe('playEvent', () => {
     expect(plays).toHaveLength(1)
   })
   it('ignores an unknown event without throwing', () => {
-    expect(playEvent('typo')).toBe(false)
+    // @ts-expect-error deliberate negative type test
+    expect(() => playEvent('typo')).toThrow('Unknown audio event')
     expect(plays).toHaveLength(0)
+  })
+
+  it('returns false for a missing sound without throwing', async () => {
+    await expect(loadSound('missing-file')).resolves.toBe(false)
+    // @ts-expect-error deliberate negative type test
+    expect(() => playEvent('not-an-event')).toThrow()
   })
 })

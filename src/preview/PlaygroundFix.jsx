@@ -53,6 +53,7 @@ function PaletteShot({ src, label }) {
 function AudioSection() {
   const { music, sfx, setMusicEnabled, setSfxEnabled } = useAudio()
   useEffect(() => initAudio(), [])
+  /** @param {import('../kit/audio/events.js').AudioEventName} name */
   const play = name => { unlockAudio(); playEvent(name) }
   const toggle = 'flex items-center gap-2 font-body text-base font-extrabold'
   return <section className="my-6 rounded-2xl border-2 border-line bg-surface p-4" aria-labelledby="audio-title">

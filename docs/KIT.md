@@ -1,4 +1,4 @@
-# Kit reference
+﻿# Kit reference
 
 For: a developer or AI agent who needs to know what the kit in `src/kit/` provides, what a game may touch and how to change the kit. The kit version is in `src/kit/version.js` and the Playground heading.
 
@@ -73,20 +73,53 @@ The reducer keeps the step index, the tapped option, the phase and the star coun
 
 Continue, Start, Next and Got it go to the next step. The last step leads to the end screen. Replay returns to the intro. Close returns to the intro from any step. Progress and stars count question steps only.
 
+## Sounds
+
+Sound files are discovered under `src/assets/audio/` by `audio/sounds.js`. The key for `sfx-tap.mp3` is `tap`; the key for `music-main.mp3` remains `music-main`. `audio/events.js` maps event names to discovered keys. The `audio/audio.test.js` tests fail when an event refers to a missing file or an effect is discovered but unused.
+
+Games import the audio API from `src/kit/audio/`: `initAudio({ storageKey })`, `unlockAudio()`, `playEvent(name)`, `playBgm(key)`, `stopBgm()`, `pauseAll()`, `resumeAll()`, `setMuted(boolean)`, `useAudio()`, `loadSound(key)`, `loadAllSounds()`, and `SOUND_KEYS`. The `playEvent` JSDoc type is the keys of `AUDIO_EVENTS`. `loadSound` resolves `false` on missing, failed, or timed out files; `playEvent` throws for an unknown event in development. The engine catches storage failures, pauses on hidden tabs, and rate limits repeat events (60ms by default, 500ms for `coin.drop`). Missing music is a no-op. Settings are saved under the storage key passed by each game.
+
+| Event | Sound key | Volume | Rate | Delay |
+| --- | --- | --- | --- | --- |
+| `ui.tap` | `tap` | 0.7 | 1 | 0 |
+| `ui.confirm` | `handover` | 0.8 | 1 | 0 |
+| `ui.select` | `tile-place` | 0.7 | 1 | 0 |
+| `ui.hint` | `hint` | 0.8 | 1 | 0 |
+| `ui.open` | `stall-open` | 0.8 | 1 | 0 |
+| `plan.add` | `tile-place` | 0.8 | 1 | 0 |
+| `plan.remove` | `tile-place` | 0.7 | 0.8 | 0 |
+| `stamp.slam` | `tile-place` | 0.9 | 0.6 | 0 |
+| `feedback.right` | `word-complete` | 0.8 | 1 | 180ms |
+| `feedback.wrong` | `word-incorrect` | 0.6 | 1 | 180ms |
+| `feedback.notFit` | `wrong-answer` | 0.7 | 1 | 180ms |
+| `coin.drop` | `jar-fill` | 0.7 | 1 | 0 |
+| `finish.celebrate` | `all-learned` | 0.9 | 1 | 0 |
+| `finish.closed` | `round-closed` | 0.8 | 1 | 0 |
+
+`GameShell` plays `ui.select` on answers, `feedback.right` or `feedback.wrong` after answers, `ui.confirm` on primary actions, and `finish.celebrate` at completion. It requests `music-main` after Play; absent music is ignored.
+
+## Shared helpers
+
+| Feature | File | Use |
+| --- | --- | --- |
+| Character, avatar and sprite faces | `character.js`, `credits.js` | Build character faces and show required credits. |
+| Icon registry and icon generation | `icons.jsx`, `icon-names.js`, `scripts/add-icon.mjs` (`npm run icon:add -- <name>`) | Use registered Phosphor icons; run the icon script to register a new one. |
+| Picture loading | `pictures.js` | `loadPicture` retries once, times out, and resolves false if the file cannot load. |
+| Fullscreen and rotate check | `fullscreen.js` | `requestFullscreen`, `exitFullscreen`, `shouldRotatePhone`, `useRotate`, `RotateOverlay`. |
+| Host bridge | `bridge.js` | Exact allowlisted `postMessage` origins; `ready`, `progress`, `complete`; host `init` can set mute. |
+| Analytics | `track.js` | `track()` sends to `window.gtag` or same-origin parent gtag in try/catch, with game ID. |
+| Save/load progress | `progress.js` | `setProgressStorageKey`, `loadProgress`, `saveProgress`; storage errors are caught. |
+| Tap guard | `tapGuard.js` | `armTapGuard()` prevents rapid repeat taps. |
+| Count-up | `useCountUp.js` | `useCountUp(value, duration, initialValue)` respects reduced motion. |
+| Money | `money.js`, `steps.js` | `inr()` formats Indian rupees with the symbol first; amount copy uses the shared formatter. |
+| Menu overlay | `MenuOverlay.jsx`, `parts/Parts.jsx` | Shared responsive menu and top bar. |
+| Review prompt | Not included | No submission component is shipped until a destination and data handling are approved. Review copy is per-game metadata in `src/content.js`. |
+
+Host origins are set with comma-separated exact origins in `VITE_ALLOWED_PARENT_ORIGINS`; `*` is ignored. Host messages use `{ source: 'curiotell-game', game, type, payload }`. The host sends `{ source: 'curiotell-host', type: 'init', muted: boolean }` from an allowlisted origin.
+
 ## Events
 
-`GameShell` logs events to the console as `[CurioTell] <event>` through `src/kit/track.js`, and posts one message to the host page when the game ends.
-
-| Event | When |
-| --- | --- |
-| `game_opened` | Once when the game loads |
-| `game_started` | Play tapped |
-| `step_completed` | A question step finishes (`question`, `correct`). Scene and learn steps send nothing. |
-| `game_quit` | Close tapped |
-| `game_completed` | The end screen shows (`stars`, `questionCount`) |
-| `replay_tapped` | Replay tapped |
-| host message | `window.parent.postMessage({ event: 'complete', score: stars, max: questionCount }, '*')` |
-
+`track()` sends named events to a gtag function if available. It adds the game ID and catches analytics errors. Event names are `game_opened`, `game_started`, `step_completed`, `game_quit`, `game_completed`, and `replay_tapped`. No personal data is sent by the kit.
 ## URLs
 
 | Page | URL | Use |

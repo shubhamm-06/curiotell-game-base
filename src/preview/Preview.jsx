@@ -7,6 +7,7 @@ import { celebrateQuestion } from '../kit/celebrate.js'
 import { useMotionMode } from '../kit/motion-provider.jsx'
 import { useReducedMotion } from 'motion/react'
 import { applyPalette } from '../kit/palette.js'
+import { game } from '../content.js'
 
 // One screen from the URL: screen (intro, question, scene, learn, end), kind, sample, phase, tier, theme, palette, character,
 // stars, index (the question progress shown in the top bar) and total. Scene and learn screens have no phases.
@@ -48,7 +49,7 @@ export function Preview() {
   }, [replay, replayKey, mode, reduced, activePhase])
   const faces = createFaces({ id: character })
   const bar = { index, total, stars: activeStars, onClose: () => {}, onContinue: () => {}, faces }
-  if (screen === 'intro') return <IntroScreen title="Money Adventure" ageLabel="Ages 8 to 11" meta="Make a thoughtful choice." illustration="purse" onPlay={() => {}}/>
+  if (screen === 'intro') return <IntroScreen title={game.meta.title} ageLabel={game.meta.ageLabel} meta={game.introMeta} illustration={game.illustration} onPlay={() => {}}/>
   if (screen === 'end') return <EndScreen stars={stars} total={3} line="Great choices build skills." onReplay={() => {}}/>
   if (screen === 'scene') return <SceneScreen {...bar} lines={step.lines} facts={resolveFacts(step, sampleScenes)} first={p.get('first') !== '0'}/>
   if (screen === 'learn') return <LearnScreen {...bar} term={step.term} text={step.text} example={step.example}/>

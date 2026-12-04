@@ -1,5 +1,6 @@
 // Step helpers shared by the schema, the game shell, the screens and the checks.
 // A game is a flat list of steps. A step is a question (default), a scene or a learn card.
+import { inr } from './money.js'
 
 /** Every content limit in one place. The schema, the validator messages and the layout check read these. */
 export const LIMITS = {
@@ -37,7 +38,9 @@ export function lengthClass(text = '') {
  * The ₹ stays attached to its number because the copy already writes "₹60".
  */
 export function glueAmounts(text) {
-  return typeof text === 'string' ? text.replace(/(?<![\p{L}\p{N}])(a|an|the) (?=₹)/giu, '$1 ').replace(/(₹[\d.,]*\d) (?=\S)/gu, '$1 ') : text
+  if (typeof text !== 'string') return text
+  const formatted = text.replace(/₹\s*(-?[\d,]+)/gu, (_, amount) => inr(Number(amount.replaceAll(',', ''))))
+  return formatted.replace(/(?<![\p{L}\p{N}])(a|an|the) (?=₹)/giu, '$1 ').replace(/(₹[\d.,]*\d) (?=\S)/gu, '$1 ')
 }
 
 /** 'scene' and 'learn' are step types. Everything else is a question, so older content keeps working. */

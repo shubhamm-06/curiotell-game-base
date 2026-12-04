@@ -1,67 +1,28 @@
-# CurioTell Game Kit
+﻿# CurioTell Game Kit
 
-For: anyone who has just received this folder and needs to know what it is. Next step: [docs/NEW-GAME.md](docs/NEW-GAME.md).
+A reusable React, Vite, JavaScript and Tailwind starter for phone-first games for children aged 8 to 11. Game content lives in `src/content.js`; shared screens and helpers live in `src/kit/`.
 
-A React and Vite (JavaScript) base for small money-skills browser games for children aged 6 to 15. A new game is a copy of this folder with its own `src/content.js`. The screens, game engine, colours, motion and checks are shared and stay in `src/kit`.
+## Start and ship
 
-## What is inside
+- `npm install` installs dependencies.
+- `npm run dev` starts the Vite server. Open `/game.html` for the sample game or `/` for the kit playground.
+- `npm run lint` runs ESLint and the audio TypeScript check.
+- `npm test` runs unit tests.
+- `npm run validate:content` checks game content.
+- `npm run build:game` creates the shippable `dist/` folder.
 
-| Path | What it is |
-| --- | --- |
-| `src/content.js` | The game: title, tier, palette, character and steps. The only file a game edits. |
-| `src/kit/` | Screens, parts, tokens, palettes, motion, characters, validation. Shared by every game. Do not edit in a game. |
-| `src/preview/` | The Playground (`index.html`) and the one-screen preview (`preview.html`). |
-| `game.html` | The game itself. |
-| `scripts/` | Content validator, layout, flow, motion, palette and token checks, picture and export scripts. |
-| `docs/` | The guides listed below. |
+See [docs/NEW-GAME.md](docs/NEW-GAME.md) for the copy-and-build steps. Edit the game's title, ID, age label, storage keys, and review copy in the `meta` block at the top of `src/content.js`; edit its levels and copy in `game.steps` below it. Add illustrations under `src/pictures/` and sounds under `src/assets/audio/`.
 
-## The five commands
+## Code map
 
-| Step | Command |
-| --- | --- |
-| Install | `npm install` |
-| Develop | `npm run dev` (Playground at the address Vite prints, the game at `/game.html`) |
-| Check | `npm run check` |
-| Build | `npm run build:game` (writes `dist/`) |
-| Export | `npm run copy:export` (writes the copy review files in `docs/`) |
-
-## Docs
-
-| File | Read it when |
-| --- | --- |
-| [docs/NEW-GAME.md](docs/NEW-GAME.md) | You start a new game, from copy to shipped. |
-| [docs/AUTHORING.md](docs/AUTHORING.md) | You write `src/content.js`: every field, limit and wording rule. |
-| [docs/KIT.md](docs/KIT.md) | You want to know what the kit provides and what not to touch. |
-| [docs/DESIGN-RULES.md](docs/DESIGN-RULES.md) | You review a screen or change the kit. |
-| [docs/CHECKS.md](docs/CHECKS.md) | A check fails, or you want to know what a check proves. |
-| [docs/ASSETS.md](docs/ASSETS.md) | You add pictures, or need licences and credits. |
-| [CHANGELOG.md](CHANGELOG.md) | You want the kit version and what it contains. |
+- `src/content.js`: sample game metadata, steps, and child-facing copy.
+- `src/kit/`: shared game shell, screens, components, audio, host bridge, analytics, progress, layout, and visual tokens.
+- `src/preview/`: playground and screen preview.
+- `scripts/`: content and style checks, asset helper, and export tools.
+- `docs/`: authoring, design, assets, checks, and kit reference.
 
 ## Sounds
 
-Games get sounds automatically: `GameShell` starts the audio module and attaches the events. Game code only ever calls `playEvent(name)` (import it from `src/kit/audio`) and never names a file.
+Drop `.mp3` or `.wav` files anywhere under `src/assets/audio/`. Vite discovers them automatically. Name effects `sfx-<name>`; the key strips `sfx-` (`sfx-tap.mp3` becomes `tap`). Music keeps its full name (`music-main.mp3` becomes `music-main`). Add event mappings in `src/kit/audio/events.js`; call `playEvent('event.name')` in game code. `playBgm('music-main')` is optional and safely does nothing if that file is absent. Audio settings use a per-game key set with `initAudio({ storageKey })` and are stored safely in localStorage. The complete API and event table are in the [Sounds section of the kit reference](docs/KIT.md#sounds).
 
-- **Folder:** `src/assets/audio`. Every `.mp3` and `.wav` in it (subfolders too) is found by `import.meta.glob`, so there is no manifest.
-- **File names:** `sfx-<name>.mp3` for effects (key `<name>`), `music-<name>.mp3` for music (key `music-<name>`). Music loops at volume 0.3, effects play at 1. `playBgm('music-main')` starts the music.
-- **Attach a new sound:** drop the file in the folder, then add one line to `AUDIO_EVENTS` in `src/kit/audio/events.js`. `npm test` fails if an effect file is neither used by an event nor listed in `ALLOWED_UNUSED`.
-- **API:** `initAudio({ storageKey })`, `unlockAudio()`, `playEvent(name)`, `playBgm(key)`, `stopBgm()`, `pauseAll()`, `resumeAll()`, `setMuted(boolean)`, `useAudio()`, `loadSound(key)`, `loadAllSounds()`, `SOUND_KEYS`. Music and sound settings are saved in localStorage (default key `curiotell.audio.v1`).
-- **Limits:** `coin.drop` plays at most once per 500ms, any other event once per 60ms. A file that fails to load is skipped, never thrown.
-
-| Event | Sound | Volume | Rate | Delay |
-| --- | --- | --- | --- | --- |
-| `ui.tap` | tap | 0.7 | 1 | 0 |
-| `ui.confirm` | handover | 0.8 | 1 | 0 |
-| `ui.select` | tile-place | 0.7 | 1 | 0 |
-| `ui.hint` | hint | 0.8 | 1 | 0 |
-| `ui.open` (a panel, sheet or menu opens) | stall-open | 0.8 | 1 | 0 |
-| `plan.add` | tile-place | 0.8 | 1 | 0 |
-| `plan.remove` | tile-place | 0.7 | 0.8 | 0 |
-| `stamp.slam` | tile-place | 0.9 | 0.6 | 0 |
-| `feedback.right` | word-complete | 0.8 | 1 | 180ms |
-| `feedback.wrong` | word-incorrect | 0.6 | 1 | 180ms |
-| `feedback.notFit` | wrong-answer | 0.7 | 1 | 180ms |
-| `coin.drop` | jar-fill | 0.7 | 1 | 0 |
-| `finish.celebrate` | all-learned | 0.9 | 1 | 0 |
-| `finish.closed` | round-closed | 0.8 | 1 | 0 |
-
-`GameShell` already plays `ui.select` (answer tap), `feedback.right` and `feedback.wrong`, `ui.confirm` (Play, Continue, Replay), `ui.tap` (close) and `finish.celebrate`. The Playground has an Audio section with one button per event.
+Configure exact parent origins with `VITE_ALLOWED_PARENT_ORIGINS` in a local `.env` file, as a comma-separated list. Wildcard origins are ignored. See [.env.example](.env.example).

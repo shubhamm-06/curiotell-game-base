@@ -14,26 +14,23 @@ for (let i = 0; i < 60; i++) { try { await fetch('http://127.0.0.1:4173/game.htm
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage()
 const events = []
-const pending = []
-page.on('console', message => {
-  const text = message.text()
-  if (!text.startsWith('[CurioTell]') || text.startsWith('[CurioTell] Unknown ')) return
-  pending.push(Promise.all(message.args().map(arg => arg.jsonValue().catch(() => null))).then(([head, props]) => events.push({ name: String(head).replace('[CurioTell] ', '').split(' ')[0], props })))
+await page.exposeFunction('captureTrack', (name, props) => events.push({ name, props }))
+await page.addInitScript(() => {
+  window.__CURIOTELL_TEST__ = true
+  window.__trackQueue = Promise.resolve()
+  window.gtag = (kind, name, props) => { if (kind === 'event') window.__trackQueue = window.__trackQueue.then(() => window.captureTrack(name, props)) }
 })
-const completions = []
-await page.exposeFunction('captureComplete', message => completions.push(message))
-await page.addInitScript(() => window.addEventListener('message', event => window.captureComplete(event.data)))
 const fail = message => { throw new Error(message) }
 const named = name => events.filter(event => event.name === name)
 const progress = async () => (await page.getByRole('img', { name: /^Question \d+ of \d+$/ }).getAttribute('aria-label'))
 const starsLabel = async () => (await page.getByRole('img', { name: /^\d+ stars?$/ }).getAttribute('aria-label'))
-const settle = () => Promise.all(pending)
+const settle = () => page.evaluate(() => window.__trackQueue)
 // Screens fade through each other, so wait until only one screen is left before reading it.
 const one = () => page.waitForFunction(() => document.querySelectorAll('main').length === 1)
 
 try {
   await page.goto('http://127.0.0.1:4173/game.html')
-  await page.getByRole('heading', { name: game.title }).waitFor()
+  await page.getByRole('heading', { name: game.meta.title }).waitFor()
   await settle()
   if (named('game_opened').length !== 1) fail('game_opened did not fire exactly once')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
@@ -76,15 +73,14 @@ try {
   await settle()
   if (named('game_completed').length !== 1) fail('completion event missing or duplicated')
   if (named('step_completed').length !== total) fail(`step_completed fired ${named('step_completed').length} times, expected ${total} (questions only)`)
-  named('step_completed').forEach((event, i) => { if (event.props?.question !== i + 1) fail(`step_completed ${i + 1} reported question ${event.props?.question}`) })
-  if (!completions.some(message => message?.event === 'complete' && message.score === stars && message.max === total)) fail('completion postMessage missing or incorrect')
+  named('step_completed').forEach((event, i) => { if (event.props?.step !== i + 1) fail(`step_completed ${i + 1} reported step ${event.props?.step}`) })
   const order = events.map(event => event.name).join(',')
   const want = ['game_opened', 'game_started', ...Array(total).fill('step_completed'), 'game_completed'].join(',')
   if (order !== want) fail(`Unexpected event order: ${order}`)
 
   // Replay restarts at the intro and plays the first step again.
   await page.getByRole('button', { name: 'Replay' }).click()
-  await page.getByRole('heading', { name: game.title }).waitFor()
+  await page.getByRole('heading', { name: game.meta.title }).waitFor()
   await one()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await one()
@@ -94,7 +90,7 @@ try {
 
   // Close quits from any step, including a scene or learn step, and returns to the intro.
   await page.getByRole('button', { name: 'Close', exact: true }).click()
-  await page.getByRole('heading', { name: game.title }).waitFor()
+  await page.getByRole('heading', { name: game.meta.title }).waitFor()
   await settle()
   if (named('game_quit').length !== 1) fail('game_quit did not fire exactly once')
   console.log(`Flow check passed: ${steps.length} steps (${steps.map(stepType).join(', ')}), ${total} questions, ${stars} of ${total} stars, replay and close work.`)

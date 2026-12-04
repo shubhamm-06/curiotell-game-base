@@ -1,5 +1,5 @@
 // Audio engine: one Howl per sound, created on first use, with settings, rate limits and tab-visibility handling.
-// Games use playEvent(name) from index.js. Nothing here throws: a missing or broken file is skipped (warning in DEV only).
+// Missing or broken files are skipped. Unknown event names throw in DEV and warn once in production.
 import { Howl, Howler } from 'howler'
 import { AUDIO_EVENTS, DEFAULT_RATE_LIMIT_MS, DEFAULT_STORAGE_KEY, RATE_LIMIT_MS } from './events.js'
 import { SOUNDS, SOUND_KEYS } from './sounds.js'
@@ -7,6 +7,7 @@ import { SOUNDS, SOUND_KEYS } from './sounds.js'
 /** @typedef {import('./events.js').AudioEventName} AudioEventName */
 
 const warned = new Set()
+const warnedUnknown = new Set()
 function warn(message) {
   if (!import.meta.env?.DEV || warned.has(message)) return
   warned.add(message)
@@ -78,20 +79,35 @@ function entry(key) {
 /**
  * Loads one sound. Resolves true when it is ready, false when the file failed (never rejects). Calling it again retries a failed file.
  * @param {string} key
+ * @param {{timeoutMs?:number}} [options]
  * @returns {Promise<boolean>}
  */
-export function loadSound(key) {
+export function loadSound(key, { timeoutMs = 10000 } = {}) {
   const item = entry(key)
   if (!item) return Promise.resolve(false)
   if (item.status === 'loaded') return Promise.resolve(true)
   if (item.status === 'failed') return Promise.resolve(false)
   if (item.howl?.state?.() === 'loaded') { item.status = 'loaded'; return Promise.resolve(true) }
-  return new Promise(resolve => item.waiters.push(resolve))
+  return new Promise(resolve => {
+    const timer = setTimeout(() => {
+      if (item.status !== 'loading') return
+      item.status = 'failed'
+      try { item.howl?.unload() } catch { /* timed out */ }
+      item.waiters.splice(0).forEach(done => done(false))
+    }, timeoutMs)
+    item.waiters.push(ok => { clearTimeout(timer); resolve(ok) })
+  })
 }
-/** Preloads every discovered file. Resolves with the keys that failed, so a loading screen can offer a retry. @returns {Promise<string[]>} */
-export async function loadAllSounds() {
-  const results = await Promise.all(SOUND_KEYS.map(async key => [key, await loadSound(key)]))
-  return results.filter(([, ok]) => !ok).map(([key]) => key)
+/** Preloads every discovered file and retries each failure once. @param {{timeoutMs?:number}} [options] @returns {Promise<string[]>} */
+export async function loadAllSounds({ timeoutMs = 10000 } = {}) {
+  let result = await Promise.all(SOUND_KEYS.map(async key => ({ key, ok: await loadSound(key, { timeoutMs }) })))
+  let failed = result.filter(item => !item.ok).map(item => item.key)
+  if (failed.length) {
+    const retry = failed
+    result = await Promise.all(retry.map(async key => ({ key, ok: await loadSound(key, { timeoutMs }) })))
+    failed = result.filter(item => !item.ok).map(item => item.key)
+  }
+  return failed
 }
 
 // ---- Effects ----
@@ -114,7 +130,12 @@ function startSound(name, def) {
  */
 export function playEvent(name) {
   const def = AUDIO_EVENTS[name]
-  if (!def) { warn(`Unknown audio event "${name}".`); return false }
+  if (!def) {
+    const message = `Unknown audio event "${name}".`
+    if (import.meta.env?.DEV) throw new Error(message)
+    if (!warnedUnknown.has(message)) { warnedUnknown.add(message); console.warn(`[CurioTell audio] ${message}`) }
+    return false
+  }
   if (!canPlaySfx()) return false
   const now = Date.now(), last = state.lastPlayed.get(name)
   if (last !== undefined && now - last < (RATE_LIMIT_MS[name] ?? DEFAULT_RATE_LIMIT_MS)) return false
@@ -142,7 +163,7 @@ function syncBgm() {
     } else if (!shouldPlay && playing) item.howl.pause(want.id)
   } catch (error) { warn(`Could not play "${want.key}" (${error}).`) }
 }
-/** Starts looping music (it waits for the first user gesture). Asking for the same track again does nothing. @param {string} [key] */
+/** Starts looping music (it waits for the first user gesture). Missing music files are a no-op. @param {string} [key] */
 export function playBgm(key = 'music-main') {
   if (!SOUNDS[key]) { warn(`No music file for "${key}".`); return }
   if (state.bgm?.key === key) { syncBgm(); return }
@@ -222,4 +243,5 @@ export function resetAudioForTests() {
   Object.assign(state, { storageKey: DEFAULT_STORAGE_KEY, settings: { music: true, sfx: true }, muted: false, paused: false, unlocked: false, initCount: 0 })
   state.snapshot = { music: true, sfx: true }
   warned.clear()
+  warnedUnknown.clear()
 }

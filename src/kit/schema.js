@@ -57,6 +57,12 @@ const learnStep = z.object({
 const sceneDictionary = z.record(z.string().regex(/^[a-z0-9-]+$/i, 'Scene ids use letters, numbers and hyphens only.'), z.object({ facts: factList }).strict())
 const gameShape = z.object({
   id: text(60, 'Shorten the id.'), title: text(50, 'Shorten the title.'),
+  meta: z.object({
+    id: text(60, 'Shorten the id.'), title: text(50, 'Shorten the title.'), ageLabel: text(24, 'Shorten the label.'), sample: z.boolean(),
+    storage: z.object({ save: z.string(), audio: z.string(), review: z.string() }).strict(),
+    reviewSubject: z.string(),
+    reviewCopy: z.object(Object.fromEntries(['question', 'rating', 'more', 'placeholder', 'send', 'skip', 'thanks'].map(key => [key, z.object({ text: z.string(), draft: z.boolean() }).strict()]))).strict()
+  }).strict(),
   tier: z.enum(['1', '2', '3', '6-8', '8-11', '11-15']), theme: z.enum(['light', 'dark']).optional(), palette: z.enum(PALETTE_IDS).optional(),
   character: z.object({ id: z.string().optional(), seed: z.string().optional(), options: z.record(z.string(), z.unknown()).optional() }).strict().optional(),
   introMeta: text(80, 'Shorten the line.'), endLine: text(80, 'Shorten the line.'), ageLabel: text(24, 'Shorten the label.'), illustration: z.string(),
@@ -136,7 +142,7 @@ export function validateGame(input) {
   const add = message => issues.push({ step: null, message: `Game: ${message}` })
   if (input.steps && input.questions) add('both "steps" and "questions" are present. Keep only "steps".')
   const { steps, ...rest } = game
-  const result = gameShape.safeParse({ ...rest, steps })
+  const result = gameShape.safeParse({ ...rest, id: rest.meta?.id ?? rest.id, title: rest.meta?.title ?? rest.title, ageLabel: rest.meta?.ageLabel ?? rest.ageLabel, steps })
   if (!result.success) for (const issue of result.error.issues) issues.push({ step: null, message: `Game: ${describe(issue)}` })
   strings(rest, [], (value, path) => {
     if (QUIET.has(path[0])) return
