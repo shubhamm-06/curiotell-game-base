@@ -2,7 +2,7 @@
    The breakpoint is 600px. Tailwind md: and every media query in this file use that same number (a media query cannot read a variable,
    so --bp-tablet documents it and the next line sets Tailwind's md breakpoint from the same value). Phones below 600px are unchanged. */
 @theme{--breakpoint-md:600px}
-:root{--bp-tablet:600px;--col-max:640px;--gutter:24px;--char:96px;--bubble-max:460px}
+:root{--bp-tablet:600px;--col-max:640px;--gutter:24px;--char:96px}
 @media (min-width:600px){:root{--gutter:32px}}
 @media (min-width:768px){:root{--gutter:48px}}
 @media (min-width:1024px){:root{--gutter:64px}}
@@ -18,34 +18,34 @@
 .speech-bubble:after{z-index:2;bottom:calc(var(--tail-rise) - 8px);background:var(--surface);border-left:2px solid var(--bubble-edge);border-bottom:2px solid var(--bubble-edge)}
 /* Length classes, picked from the question text length (see lengthClass in steps.js).
    short: up to 40 characters. medium: 41 to 65. long: 66 to 90. Sizes come from these variables only. */
-.bubble-body{--b-pe:min(var(--b-py),var(--d-bubble-py,var(--b-py)));font-size:var(--b-size);line-height:1.25;padding:var(--b-pe) var(--b-px)}
-.bubble-short{--b-size:24px;--b-py:16px;--b-px:20px}
-.bubble-medium{--b-size:20px;--b-py:16px;--b-px:16px}
-.bubble-long{--b-size:18px;--b-py:12px;--b-px:16px}
+.bubble-body{--b-py:10px;--b-px:14px;--b-pe:min(var(--b-py),var(--d-bubble-py,var(--b-py)));font-size:var(--b-size);line-height:1.25;padding:var(--b-pe) var(--b-px)}
+/* Wrapping: break only between words (the non-breaking spaces from glueAmounts keep "a ₹60 toy" together) and let the browser avoid a short last line. */
+.bubble-body{overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:wrap}
+@supports (text-wrap:pretty){.bubble-body{text-wrap:pretty}}
+.bubble-short{--b-size:24px}
+.bubble-medium{--b-size:20px}
+.bubble-long{--b-size:18px}
 /* Reserved height: two lines for short, three lines for medium and long, plus padding and the 2px border. */
 .bubble-reserve.bubble-short{min-height:calc(2 * var(--b-size) * 1.25 + 2 * var(--b-pe) + 4px)}
 .bubble-reserve.bubble-medium,.bubble-reserve.bubble-long{min-height:calc(3 * var(--b-size) * 1.25 + 2 * var(--b-pe) + 4px)}
 .speech-bubble[data-length-class="medium"]{--tail-rise:31px}
 .speech-bubble[data-length-class="long"]{--tail-rise:24px}
 .no-tail:before,.no-tail:after{display:none}
-/* Tablet (600px and up): one dialogue box size for every class. Padding 16px 24px, text 24px (long 20px), two lines reserved,
-   text centered vertically, fit-content width up to 460px, character 96px (80px under 800px tall). */
+/* Tablet (600px and up): one dialogue box size for every class. Text 24px (long 20px), two lines reserved,
+   text centered vertically, the bubble fills the row beside the character (96px, or 80px under 800px tall). */
 @media (min-width:600px){
-  .bubble-short,.bubble-medium,.bubble-long{--b-py:16px;--b-px:24px}
   .bubble-short,.bubble-medium{--b-size:24px}
   .bubble-long{--b-size:20px}
   .bubble-body{display:flex;align-items:center}
   .bubble-reserve.bubble-short,.bubble-reserve.bubble-medium,.bubble-reserve.bubble-long{min-height:calc(2 * var(--b-size) * 1.25 + 2 * var(--b-pe) + 4px)}
   .speech-bubble,.speech-bubble[data-length-class="medium"],.speech-bubble[data-length-class="long"]{--tail-rise:41px}
-  .dialogue>.speech-bubble{flex:0 1 auto;width:fit-content;max-width:min(var(--bubble-max), 100% - var(--char) - 12px)}
-  .dialogue-stack{flex:0 1 auto;width:fit-content;max-width:min(var(--bubble-max), 100% - var(--char) - 12px);align-items:flex-start}
-  .dialogue-stack>.speech-bubble{max-width:100%}
+  .dialogue>.speech-bubble,.dialogue-stack{flex:1 1 0;min-width:0}
 }
 @media (min-width:600px) and (max-height:799.98px){
   .speech-bubble,.speech-bubble[data-length-class="medium"],.speech-bubble[data-length-class="long"]{--tail-rise:34px}
 }
 /* Short phones keep the smaller short class from the earlier compaction. */
-@media (max-width:599.98px) and (max-height:699.98px){.bubble-short{--b-size:22px;--b-py:12px}.bubble-long{--b-py:6px}}
+@media (max-width:599.98px) and (max-height:699.98px){.bubble-short{--b-size:22px}}
 /* Pressed controls drop while their hard ledge shrinks. */
 .pressable:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ledge)}
 /* Spacing: one set of variables for option tiles and the feedback slot. Roomy by default, compact only on short windows. */

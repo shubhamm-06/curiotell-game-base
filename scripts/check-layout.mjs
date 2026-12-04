@@ -219,9 +219,10 @@ function audit(arg = {}) {
       if (bs.textAlign !== 'left' && bs.textAlign !== 'start') problems.push('question text is not left aligned')
       if (parseFloat(bs.fontWeight) < 800) problems.push('bubble text is not extra bold')
       // Long: 12px 16px (6px vertical on short phones, the reduction that makes the worst case fit). Short and medium: 16px 20px (12px vertical on short phones for the short class).
-      const wantPy = tablet ? [16] : cls === 'long' ? (short ? [6, 12] : [12]) : cls === 'short' ? (short ? [12, 16] : [16]) : [16]
-      const wantPx = tablet ? 24 : cls === 'short' ? 20 : 16
-      const pyOk = level >= 2 ? py >= 6 && py <= Math.max(...wantPy) && py <= (level >= 3 ? 8 : 10) : wantPy.includes(py)
+      // Every class: 10px 14px. Density levels 2 and 3 may only reduce the vertical padding (down to 6px).
+      const wantPy = [10]
+      const wantPx = 14
+      const pyOk = level >= 2 ? py >= 6 && py <= 10 && py <= (level >= 3 ? 8 : 10) : wantPy.includes(py)
       if (!pyOk || px !== wantPx) problems.push(`bubble padding is ${py}px ${px}px, expected ${level >= 2 ? `6px to ${Math.max(...wantPy)}px` : `${wantPy[wantPy.length - 1]}px`} ${wantPx}px for the ${cls} class at density ${level}`)
       if (parseFloat(bs.borderTopLeftRadius) !== 24 || parseFloat(bs.borderTopWidth) !== 2) problems.push('bubble radius or border is wrong')
       if (!bs.boxShadow.includes('4px 0px 0px') && !/0px 4px 0px/.test(bs.boxShadow)) problems.push('bubble ledge shadow is missing')
@@ -232,8 +233,9 @@ function audit(arg = {}) {
       const lines = lineCount(body)
       stats.bubbles.push({ cls, lines, chars: n })
       if (tablet) {
-        // Tablet dialogue box: at most 460px wide, text vertically centered, little empty space for a 2 line question.
-        if (br.width > 460.5) problems.push(`bubble is ${Math.round(br.width)}px wide, limit 460px on a tablet`)
+        // Tablet dialogue box: fills the row beside the character (no width cap), text vertically centered, little empty space for a 2 line question.
+        const colEl = document.querySelector('main section.col, main .question-header.col'), colRight = colEl ? colEl.getBoundingClientRect().right : null
+        if (colRight !== null && Math.abs(br.right - colRight) > 1.5) problems.push(`bubble ends ${Math.round(colRight - br.right)}px short of the column edge, it should fill the row`)
         const empty = br.height - 4 - lines * lh // bubble height (without the 2px borders) minus the text block
         if (lines === 2 && empty > 40.5) problems.push(`bubble has ${Math.round(empty)}px of inner empty space for a 2 line question, limit 40px`)
         stats.bubbleEmpty = Math.round(empty)
@@ -666,7 +668,7 @@ const SABOTAGE = {
   'topbar-shift': { css: 'header > div{transform:translateX(20px) !important}' },
   'third-tile-spans': { css: '.answer-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.answer-tile:nth-child(3){grid-column:1 / -1 !important}' },
   'gutter-16': { css: ':root{--gutter:16px !important}' },
-  'bubble-wide': { css: '.dialogue>.speech-bubble,.dialogue-stack{max-width:none !important}' },
+  'bubble-narrow': { css: '.dialogue>.speech-bubble,.dialogue-stack{flex:0 1 auto !important;max-width:460px !important}' },
   'text-top-aligned': { css: '.bubble-body{align-items:flex-start !important}' },
   'tile-min-60': { css: '.answer-tile{min-height:60px !important}' },
   'label-18': { css: '.tile-label{font-size:18px !important}' },

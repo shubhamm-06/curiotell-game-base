@@ -116,7 +116,7 @@ Details and the colour rules are in [DESIGN-RULES.md](DESIGN-RULES.md).
 | Breakpoint | 600px. `kit.css` and `index.css` repeat it in every tablet media query, and `@theme{--breakpoint-md:600px}` sets Tailwind `md:` from the same number. Change all of them together. |
 | `--col-max` | 640px |
 | `--gutter` | 24px, 32px from 600px, 48px from 768px, 64px from 1024px |
-| `--char`, `--bubble-max` | Character height and the bubble width limit on tablets |
+| `--char` | Character height on tablets (the bubble fills the rest of the row) |
 
 Put every zone of a screen in a `.col` and add no horizontal padding or `max-w` to it. Tailwind variants `short` (under 600px wide and under 700px tall) and `tight` (600px wide and up, under 800px tall) switch the compact values.
 

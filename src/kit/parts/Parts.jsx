@@ -7,6 +7,7 @@ import { AnimatePresence, useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useMotionMode, useMotionPreset } from '../motion-provider.jsx'
 import { celebrateQuestion } from '../celebrate.js'
+import { glueAmounts } from '../steps.js'
 
 // Answer tile anatomy (amount and list): the label is centered on the whole tile, text only by default.
 // An optional icon (or list picture) sits in an absolute 44px chip at the left, so it never pushes the label.
@@ -85,7 +86,7 @@ export function Character({ expression='ask', faces, size='short', className, re
  * `tail` draws the tail toward the character. In a stack of bubbles only the bottom one has it.
  * @param {{children:import('react').ReactNode,size?:'short'|'medium'|'long',reserve?:boolean,tail?:boolean,className?:string}} props
  */
-export function SpeechBubble({ children, size='short', reserve=true, tail=true, className='min-w-0 flex-1' }) { const preset=useMotionPreset('A2','bubble'); return <m.div data-motion="A2" data-length-class={size} className={`speech-bubble ${tail?'':'no-tail'} ${className}`} variants={preset} initial="initial" animate="animate"><div className={`bubble-body bubble-${size} ${reserve?'bubble-reserve':''} break-words rounded-[24px] border-2 bg-surface text-left font-extrabold ${size==='long'?'font-body':'font-display'}`}>{children}</div></m.div> }
+export function SpeechBubble({ children, size='short', reserve=true, tail=true, className='min-w-0 flex-1' }) { const preset=useMotionPreset('A2','bubble'); return <m.div data-motion="A2" data-length-class={size} className={`speech-bubble ${tail?'':'no-tail'} ${className}`} variants={preset} initial="initial" animate="animate"><div className={`bubble-body bubble-${size} ${reserve?'bubble-reserve':''} rounded-[24px] border-2 bg-surface text-left font-extrabold ${size==='long'?'font-body':'font-display'}`}>{glueAmounts(children)}</div></m.div> }
 /**
  * Facts on a question screen, shown as a non-interactive description list.
  * @param {{facts:Array<[string,string,string?]>}} props

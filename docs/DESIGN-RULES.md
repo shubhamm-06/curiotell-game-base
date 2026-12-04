@@ -46,7 +46,7 @@ Every layout check runs each size below, light and dark.
 | Column | Viewport minus 24px on each side | 640px at most, centered |
 | Gutter | 24px | 32px from 600px, 48px from 768px, 64px from 1024px |
 | Character | 88px short, 64px medium, 56px long | 96px (80px under 800px tall) |
-| Speech bubble | Length class sets text size and padding | Up to 460px wide, padding 16px 24px, two lines reserved |
+| Speech bubble | Length class sets text size, padding 10px 14px | Fills the row beside the character, two lines reserved |
 | Answers | One column | One column for 2 or 3 options, 2 by 2 for 4 |
 | Tile minimum height | 64px (56px under 700px tall) | 72px (64px under 800px tall) |
 | Tile gap | 12px (11px at 375x667) | 16px (12px under 800px tall) |

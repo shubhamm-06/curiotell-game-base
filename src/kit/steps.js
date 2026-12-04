@@ -31,6 +31,15 @@ export function lengthClass(text = '') {
   return n <= CLASS_LIMITS.short ? 'short' : n <= CLASS_LIMITS.medium ? 'medium' : 'long'
 }
 
+/**
+ * Keeps rupee amounts from splitting across lines, without touching the copy. Display only: swaps a plain space for U+00A0
+ * after a lone "a", "an" or "the" that is followed by a ₹ amount, and between a ₹ amount and the next word.
+ * The ₹ stays attached to its number because the copy already writes "₹60".
+ */
+export function glueAmounts(text) {
+  return typeof text === 'string' ? text.replace(/(?<![\p{L}\p{N}])(a|an|the) (?=₹)/giu, '$1 ').replace(/(₹[\d.,]*\d) (?=\S)/gu, '$1 ') : text
+}
+
 /** 'scene' and 'learn' are step types. Everything else is a question, so older content keeps working. */
 export function stepType(step) {
   return step?.type === 'scene' || step?.type === 'learn' ? step.type : 'question'
