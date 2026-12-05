@@ -14,16 +14,20 @@ if (!packageData.icons?.[`${name}-bold`]) {
 const component = name.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('')
 const namesPath = 'src/kit/icon-names.js'
 const registryPath = 'src/kit/icons.jsx'
-let namesSource = await readFile(namesPath, 'utf8')
-let registrySource = await readFile(registryPath, 'utf8')
+const namesSource = await readFile(namesPath, 'utf8')
+const registrySource = await readFile(registryPath, 'utf8')
 if (namesSource.includes(`'${name}'`) || registrySource.includes(`'${name}':`)) {
   console.error(`Icon already registered: ${name}`)
   process.exit(1)
 }
-const registryStart = registrySource.indexOf('const registry = {')
-if (registryStart < 0) throw new Error('Could not find the icon registry in src/kit/icons.jsx')
-registrySource = `${registrySource.slice(0, registryStart)}import ${component} from '~icons/ph/${name}-bold?raw'\n${registrySource.slice(registryStart)}`
-registrySource = registrySource.replace(/(const registry = \{[\s\S]*?)(\n\})/, `$1, '${name}': ${component}$2`)
-namesSource = namesSource.replace(/\]$/, `,'${name}']`)
-await Promise.all([writeFile(namesPath, namesSource), writeFile(registryPath, registrySource)])
+const updatedNames = namesSource.replace(/\](?=(?:\r?\n)?$)/, `,'${name}']`)
+const updatedRegistry = registrySource.replace(
+  /(const registry = \{[\s\S]*?)(\r?\n)\}/,
+  (_, registry, newline) => `import ${component} from '~icons/ph/${name}-bold?raw'${newline}${registry}, '${name}': ${component}${newline}}`
+)
+if (updatedNames === namesSource || updatedRegistry === registrySource) {
+  console.error(`Could not register ${name} in ${updatedNames === namesSource ? namesPath : registryPath}. Neither file was written.`)
+  process.exit(1)
+}
+await Promise.all([writeFile(namesPath, updatedNames), writeFile(registryPath, updatedRegistry)])
 console.log(`Registered ${name} in the icon name list and component registry.`)

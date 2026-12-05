@@ -1,6 +1,6 @@
 {
   "name": "curiotell-game-base",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "copy:export": "node scripts/copy-export.mjs",
     "check": "npm run lint && npm run test && npm run check:tokens && npm run validate:content && npm run validate:self-test && npm run build:game && npm run check:play",
     "test": "vitest run",
+    "check:game": "npm run validate:content && npm run check:play",
     "check:play": "node scripts/check-play.mjs"
   },
   "keywords": [],

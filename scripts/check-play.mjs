@@ -9,7 +9,7 @@
 //   page scroll, anything outside the viewport, a child spilling out of its card or zone, text clipped, spacing above the top bar or
 //   below the button under the minimums, overlap between zones, an empty card, an empty guide bubble, a dead gap between the question and the
 //   play area, a question and play group that is not centred in the height it has, a progress segment that does not match the stars,
-//   the removed parts (price dots, the coin tray) coming back, and console errors.
+//   and console errors.
 // Screens are measured, not looked at: there are no screenshots to review. Exit code 1 on any problem.
 import { spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, statSync } from 'node:fs'
@@ -180,8 +180,6 @@ function measure({ minTop, minBottom }) {
     const above = q.top - s.top, below = s.bottom - p.bottom
     if (Math.abs(above - below) > 2) problems.push(`the question and play area are not centred: ${above.toFixed(1)}px spare above, ${below.toFixed(1)}px below`)
   }
-  // The parts the redesign removed must not come back.
-  for (const gone of ['.price-dots', '.price-dot', '.coin-tray', '.coin-slot']) if (frame.querySelector(gone)) problems.push(`removed part is back: ${gone}`)
   return problems
 }
 

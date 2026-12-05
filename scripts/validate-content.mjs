@@ -12,26 +12,25 @@ const messages = issues => issues.map(issue => issue.message)
 
 if (process.argv.includes('--self-test')) {
   const rows = []
-  let broken = 0
   for (const c of cases) {
     const bad = clone(fixture); c.bad(bad)
     const found = messages(validateGame(bad))
     const caught = found.find(m => m.includes(c.expect))
     const fixed = clone(bad); c.fix(fixed)
     const after = messages(validateGame(fixed))
-    const ok = Boolean(caught) && after.length === 0
-    if (!ok) broken++
-    rows.push({ case: c.name, 'fails as expected': caught ? 'yes' : `NO (got: ${found[0] ?? 'nothing'})`, 'passes after fix': after.length === 0 ? 'yes' : `NO (${after[0]})` })
+    if (!caught || after.length) rows.push({ case: c.name, 'fails as expected': caught ? 'yes' : `NO (got: ${found[0] ?? 'nothing'})`, 'passes after fix': after.length === 0 ? 'yes' : `NO (${after[0]})` })
   }
   for (const v of valid) {
     const g = clone(fixture); v.make(g)
     const found = messages(validateGame(g))
-    if (found.length) broken++
-    rows.push({ case: `valid: ${v.name}`, 'fails as expected': 'n/a', 'passes after fix': found.length === 0 ? 'yes' : `NO (${found[0]})` })
+    if (found.length) rows.push({ case: `valid: ${v.name}`, 'fails as expected': 'n/a', 'passes after fix': `NO (${found[0]})` })
   }
-  console.table(rows)
-  if (broken) { console.error(`Validator self-test: ${broken} case(s) did not behave. See the table.`); process.exitCode = 1 }
-  else console.log(`Validator self-test passed: ${cases.length} bad cases fail with the expected message and pass after the fix, ${valid.length} valid edge cases pass.`)
+  if (rows.length) {
+    console.table(rows)
+    process.exitCode = 1
+  } else {
+    console.log(`Validator self-test passed: ${cases.length} bad cases and ${valid.length} valid edge cases.`)
+  }
 } else {
   let target = game
   const bad = process.env.VALIDATE_BAD

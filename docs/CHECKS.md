@@ -11,7 +11,8 @@ For: a developer who runs the checks before shipping, or whose check just failed
 | `npm run check:tokens` | No raw colour outside `src/kit/tokens.css` | 1 s |
 | `npm run build:game` | Builds `dist/` | 2 s |
 | `npm run check:play` | Plays the game and a fixture game in Chromium and measures every screen | about 30 s |
-| `npm run check` | All of the above, in that order | about 1 minute |
+| `npm run check:game` | Runs content validation, then `check:play` | about 30 s |
+| `npm run check` | Lint, unit tests, tokens, content validation, validator self-test, build and `check:play` | about 1 minute |
 
 ## check:play
 
@@ -26,14 +27,13 @@ After every action it waits until nothing moves, then it measures. It fails on p
 - an **empty card** (no words, picture, icon or money) or an **empty guide bubble**;
 - a **dead gap**: more than 24px between the question and the play area, or the group not centred (spare height above and below differ by more than 2px);
 - the top bar holds anything but the Close button, progress and stars;
-- the stars and the filled progress segments differ (game runs);
-- a removed part is back (price dots, a coin tray).
+- the stars and the filled progress segments differ (game runs).
 
 It also checks the copy and the rules of each game screen against `src/content.js`: the story lines and pictures, the money on a scene, the learn term, the question and guide lines before and after a tap, each card's picture, label and price, neutral borders on unselected cards, a check on the right card, the gold button label, and that only "completed" is stored.
 
 It needs Chromium for Playwright. If it is missing, `check:play` runs `npx playwright install chromium` and goes on. There are no screenshots to review.
 
-To check a new game, change `src/content.js` and run `npm run check:play`. The fixture game does not change.
+To check a new game, run `npm run check:game`. The fixture game does not change.
 
 ## Not covered
 

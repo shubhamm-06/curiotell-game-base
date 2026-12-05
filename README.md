@@ -1,6 +1,6 @@
 # CurioTell game base
 
-A boilerplate for a phone-first CurioTell game for children: React, Vite, JavaScript and Tailwind. Kit version **3.0.0** (`src/kit/version.js`). It holds one placeholder game that passes every check. A copy of this folder is the starting point for any new game: one game per age group.
+A boilerplate for a phone-first CurioTell game for children: React, Vite, JavaScript and Tailwind. Kit version **3.1.0** (`src/kit/version.js`). It holds one placeholder game that passes every check. A copy of this folder is the starting point for any new game: one game per age group.
 
 The game is the only page. It opens at `/` and builds to `dist/index.html`.
 
@@ -11,7 +11,7 @@ npm install
 npm run dev          # open the address Vite prints
 ```
 
-Then follow [docs/NEW-GAME.md](docs/NEW-GAME.md). The game lives in `src/content.js`. Run `npm run validate:content` after every edit.
+AI agents should start with [CLAUDE.md](CLAUDE.md). For the full order of work, see [docs/NEW-GAME.md](docs/NEW-GAME.md). The game lives in `src/content.js`. Run `npm run validate:content` after every edit.
 
 ## Commands
 
@@ -25,6 +25,7 @@ Then follow [docs/NEW-GAME.md](docs/NEW-GAME.md). The game lives in `src/content
 | `npm run validate:self-test` | Checks the validator itself on its own fixture game |
 | `npm run check:tokens` | No raw colours outside `tokens.css` |
 | `npm run check:play` | Plays the game and a fixture game in Chromium and measures every screen |
+| `npm run check:game` | Runs content validation, then `check:play` |
 | `npm run picture -- <3dicons-slug> <name>` | Downloads one front-facing 3dicons.co picture into `src/pictures/` (needs internet, build time only) |
 | `npm run icon:add -- <name>` | Registers a Phosphor icon |
 | `npm run copy:export` | Writes the game's copy to `docs/copy-review.md` and `.csv` for review (not committed) |
@@ -48,11 +49,12 @@ Details: [docs/CHECKS.md](docs/CHECKS.md).
 
 | Edit in a new game | Leave alone |
 | --- | --- |
-| `src/content.js` | `src/kit/` |
+| `src/content.js` | The rest of `src/kit/` |
 | `src/pictures/`, `src/assets/audio/` | `scripts/` |
+| `src/kit/audio/events.js` (sound mappings only) | |
 | `<title>` in `index.html`, `name` in `package.json` | `docs/` (except where a game keeps its own spec) |
 
-A game that needs something new changes the kit in the base project first. See [docs/KIT.md](docs/KIT.md#changing-the-kit).
+`src/kit/audio/events.js` is the only kit file a game may edit, and only to map sounds. Keep every event the kit plays mapped. A game that needs something new changes the kit in the base project first. See [docs/KIT.md](docs/KIT.md#changing-the-kit).
 
 ## Fixed in every game
 
@@ -67,8 +69,9 @@ A game that needs something new changes the kit in the base project first. See [
 | You want to | Read |
 | --- | --- |
 | Make a new game, from idea to release | [docs/NEW-GAME.md](docs/NEW-GAME.md) |
+| Specify the game logic and exact copy before building | [docs/GAME-SPEC.md](docs/GAME-SPEC.md) |
 | Write `src/content.js`: step types, fields, limits, wording | [docs/AUTHORING.md](docs/AUTHORING.md) |
 | Review a screen, or decide how something should look | [docs/DESIGN-RULES.md](docs/DESIGN-RULES.md) |
 | Add pictures, or check a licence or credit | [docs/ASSETS.md](docs/ASSETS.md) |
 | Fix a failing check | [docs/CHECKS.md](docs/CHECKS.md) |
-| Change the kit, add a sound, add a step type | [docs/KIT.md](docs/KIT.md) |
+| Change the kit or add a step type | [docs/KIT.md](docs/KIT.md) |

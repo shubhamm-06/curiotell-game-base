@@ -2,6 +2,13 @@
 
 For: anyone who needs to know which kit version a game was built from.
 
+## Kit 3.1.0
+
+- Add a short agent guide and a game spec template keyed to `src/content.js`.
+- Clarify which sound mappings a game can edit.
+- Add `check:game`, shorten validator self-test output and drop obsolete play assertions.
+- Fix icon registration for files with LF or CRLF line endings.
+
 ## Kit 3.0.0: a clean game boilerplate
 Breaking for content, for `npm run picture` and for the removed code.
 - **One mechanic removed.** The two step types of the earlier game are gone, with their screens, reducer phases, drawn parts, travel animation, tokens, CSS, strings, validator cases, tests and play checks. Steps are scene, learn and question (amount, cards, list, with retry).

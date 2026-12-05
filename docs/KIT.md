@@ -1,6 +1,6 @@
 # Kit reference
 
-For: a developer or AI agent who needs to know what `src/kit/` provides. The kit version is in `src/kit/version.js` (3.0.0).
+For: a developer or AI agent who needs to know what `src/kit/` provides. The kit version is in `src/kit/version.js` (3.1.0).
 
 ## Touch or leave alone
 
@@ -8,7 +8,8 @@ For: a developer or AI agent who needs to know what `src/kit/` provides. The kit
 | --- | --- |
 | `src/content.js`, `src/pictures/`, `src/assets/audio/` | Edit. This is the game. |
 | `package.json` `name`, the `<title>` in `index.html` | Edit to name the game |
-| `src/kit/`, `scripts/` | Leave alone. A game that needs something new changes the base project (see Changing the kit). |
+| `src/kit/audio/events.js` | The only kit file a game may edit, and only to map sounds. Keep every event the kit plays mapped. |
+| The rest of `src/kit/`, `scripts/` | Leave alone. A game that needs something new changes the base project (see Changing the kit). |
 
 ## What the kit gives
 

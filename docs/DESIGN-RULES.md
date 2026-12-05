@@ -17,7 +17,7 @@ Check every screen of every game against these ten before it is done. They come 
 9. **Selected, unselected and disabled states look clearly different.** Unselected: neutral border. Right: ok border and a check. Not quite: a lightbulb. Disabled: dimmed.
 10. **A screen is done only if its pictures and words make sense to a child of the age group without an adult explaining.** Read it as that child would. Things the child must tell apart look different in shape and colour. Things that are the same look identical.
 
-How `check:play` backs them: it fails on an empty card (principles 1 and 7), an empty guide bubble (3), a dead gap or an uncentred question and play group (8), a progress segment that does not match the stars, and the return of removed decoration (price dots, a coin tray; principles 1 and 2). The rest is checked by reading each screen against the list.
+How `check:play` backs them: it fails on an empty card (principles 1 and 7), an empty guide bubble (3), a dead gap or an uncentred question and play group (8), and a progress segment that does not match the stars. The rest is checked by reading each screen against the list.
 
 ## The skeleton
 
@@ -49,7 +49,7 @@ Spacing: 12px between zones, at least 12px above the top bar and 20px below the 
 
 ## Money
 
-One `Money` part draws a note (₹10 and up) or a coin (below ₹10) with its value, from tokens (`--note-fill`, `--note-edge`, `--note-ink`, the gold tokens). An amount goes up to ₹1,000, which prints as ₹1,000 with Indian digit grouping. A note grows wider to fit four digits, and a row of three pictures or amounts, one of them ₹1,000, still fits a 360px phone. A price is a `PriceTag`, a large ₹ amount on a tag, with no dots. Three cards in a row use a smaller tag so ₹1,000 fits.
+One `Money` part draws a note (₹10 and up) or a coin (below ₹10) with its value, from tokens (`--note-fill`, `--note-edge`, `--note-ink`, the gold tokens). An amount goes up to ₹1,000, which prints as ₹1,000 with Indian digit grouping. A note grows wider to fit four digits, and a row of three pictures or amounts, one of them ₹1,000, still fits a 360px phone. A price is a `PriceTag`, a large ₹ amount on a tag. Three cards in a row use a smaller tag so ₹1,000 fits.
 
 ## Tiers
 
