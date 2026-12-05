@@ -57,13 +57,11 @@
 
 /* Answer states: tiles, cards and choices share them. Each state has a cue besides colour (a check, a lightbulb or dimming). */
 .tone-default{border-color:var(--line);background:var(--surface);color:var(--ink);--ledge:var(--line)}
-.tone-picked{border-color:var(--tier);background:var(--tier-light);color:var(--ink);--ledge:var(--tier-dark)}
 .tone-correct{border-color:var(--ok-border);background:var(--ok-fill);color:var(--ok-text);--ledge:var(--ok-ledge)}
 .tone-incorrect{border-color:var(--no-border);background:var(--no-fill);color:var(--no-text);--ledge:var(--no-ledge)}
 .tone-dimmed{border-color:var(--line);background:var(--surface);color:var(--muted);--ledge:var(--line);opacity:.55}
 .badge{position:absolute;display:grid;place-items:center;width:28px;height:28px}
 .tone-correct .badge{color:var(--ok-text)}
-.tone-picked .badge{color:var(--tier-dark)}
 .tone-incorrect .badge{color:var(--no-icon)}
 
 /* Amount and list answers: a column of tiles that share the height they get (44px at least). */
@@ -75,69 +73,35 @@
 .tile-chip img{width:26px;height:26px;object-fit:contain}
 .tile-label{min-width:0;overflow-wrap:break-word;text-wrap:balance}
 
-/* Picture cards: two side by side (the hero), or three in a row, or two by two for four. Equal height. Picture on top, then the label, then the price on a large tag. */
+/* Picture cards: two side by side (the hero), or three in a row, or two by two for four. Equal height. Picture on top, then the label, then the optional price on a large tag. */
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);width:100%}
 .cards[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr));--pic:clamp(36px,9dvh,80px)}
 .cards[data-count="4"]{--pic:clamp(32px,8dvh,72px)}
-.cards[data-items="true"]{--pic:clamp(44px,11dvh,88px)} /* the pay step keeps the same card size from the first pick to the sum */
 .pick-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 6px;border-width:2px;border-style:solid;border-radius:20px;box-shadow:0 5px 0 var(--ledge);font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.15;text-align:center}
 .cards[data-count="4"] .pick-card{padding-block:6px;gap:4px}
 .pick-card .badge{top:6px;right:6px;width:24px;height:24px}
 .pick-pic{display:block;width:var(--pic);height:var(--pic);max-width:100%;object-fit:contain}
 .pick-label{min-width:0;overflow-wrap:break-word}
 .pick-price{display:flex;align-items:center;justify-content:center;gap:6px}
-.pick-item{flex:none;width:34px;height:34px;object-fit:contain}
 
-/* Money: one part draws a note (from ₹10 up) or a coin (below that) with its value. The wallet is one note and the change is one coin. */
+/* Money: one part draws a note (from ₹10 up) or a coin (below that) with its value, up to ₹1,000. A note grows wider to fit its digits. */
 .money{box-sizing:border-box;display:inline-grid;flex:none;place-items:center;font-family:var(--font-display);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.money-note{position:relative;border:2px solid var(--note-edge);border-radius:8px;background:var(--note-fill);color:var(--note-ink);box-shadow:0 3px 0 var(--note-edge)}
+.money-note{position:relative;padding-inline:10px;border:2px solid var(--note-edge);border-radius:8px;background:var(--note-fill);color:var(--note-ink);box-shadow:0 3px 0 var(--note-edge)}
 .money-note:before{content:"";position:absolute;inset:4px;border:1.5px dashed var(--note-edge);border-radius:5px;opacity:.55;pointer-events:none}
 .money-coin{border:3px solid var(--gold-ledge);border-radius:9999px;background:var(--gold);color:var(--ink-on-gold)}
-.money-note.money-sm{width:68px;height:38px;font-size:18px}
-.money-note.money-md{width:96px;height:54px;font-size:24px}
-.money-note.money-lg{width:128px;height:72px;font-size:32px}
+.money-note.money-sm{min-width:68px;height:38px;font-size:18px}
+.money-note.money-md{min-width:96px;height:54px;font-size:24px}
+.money-note.money-lg{min-width:128px;height:72px;font-size:32px}
 .money-coin.money-sm{width:40px;height:40px;font-size:17px}
 .money-coin.money-md{width:56px;height:56px;font-size:23px}
 .money-coin.money-lg{width:76px;height:76px;font-size:30px}
-.fly-clone{margin:0}
 
-/* Price tag: the amount, large. It names a price, so it never shows a count of anything else. */
+/* Price tag: the amount, large. It names a price, so it never shows a count of anything else. Three cards in a row use a smaller tag so ₹1,000 fits. */
 .price-tag{display:inline-flex;align-items:center;justify-content:center;padding:2px 12px 3px;border:2px solid var(--tier);border-radius:6px 14px 14px 6px;background:var(--tier-light);color:var(--ink);font-family:var(--font-display);font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.price-tag.price-sm{padding:1px 8px 2px;font-size:18px}
+.cards[data-count="3"] .price-tag{padding-inline:6px;font-size:18px}
 
-/* The picture sum on the pay step: the note, minus, the item with its price, equals, and a ? that becomes the change coin. The blocks slot below keeps its height, so a counting aid never moves the choices. */
-.sum-wrap{display:flex;flex-direction:column;gap:8px}
-.sum{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
-.sum .op{font-family:var(--font-display);font-size:26px;font-weight:800;line-height:1;color:var(--muted)}
-.sum-item{display:flex;align-items:center;gap:6px}
-.sum-pic{flex:none;width:34px;height:34px;object-fit:contain}
-.sum-box{display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;border:2px dashed var(--tier);border-radius:12px;background:var(--tier-light);color:var(--tier-dark);font-family:var(--font-display);font-size:22px;font-weight:800;line-height:1}
-.blocks-slot{height:20px}
-.blocks{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;height:20px}
-.bar-block{box-sizing:border-box;border:2px solid var(--line);border-radius:5px;background:var(--surface)}
-.bar-block[data-shaded="true"]{border-color:var(--tier-dark);background:var(--tier)}
 
-/* The row of remainder choices. One fixed height. */
-.row3{box-sizing:border-box;display:grid;gap:var(--gap);height:var(--row);padding-bottom:5px}
-.row3[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.row3[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.choice{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:100%;padding:0 4px;border-width:2px;border-style:solid;border-radius:20px;box-shadow:0 5px 0 var(--ledge);font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1}
 
-/* Result of Pay and the compare step: two equal cards. */
-.result-cards,.outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:stretch}
-.result-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:10px 6px 12px;border:2px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 4px 0 var(--line)}
-.card-foot{display:grid;place-items:center;min-height:44px}
-.card-label{font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.1}
-.card-art{position:relative;display:grid;place-items:center;width:clamp(44px,13dvh,104px);height:clamp(44px,13dvh,104px)}
-.card-art>img,.card-art>svg{display:block;width:100%;height:100%;object-fit:contain}
-.bag-item{position:absolute;right:-14%;top:-10%;width:52%;height:52%;rotate:25deg}
-.bag-item img{display:block;width:100%;height:100%;object-fit:contain}
-.outcome{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:34px 6px 10px;border:2px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 4px 0 var(--line)}
-.outcome[data-picked="true"]{border-color:var(--tier);box-shadow:0 4px 0 var(--tier-dark)}
-.outcome .pick-pic{--pic:clamp(40px,10dvh,80px)}
-.outcome-label{font-family:var(--font-body);font-size:17px;font-weight:800;line-height:1.15;text-align:center}
-.outcome-amount{font-family:var(--font-display);font-size:22px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.pick-pill{position:absolute;top:6px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:4px;max-width:calc(100% - 12px);padding:2px 8px;border-radius:9999px;background:var(--tier-light);color:var(--ink);font-family:var(--font-body);font-size:14px;font-weight:800;line-height:1.2;white-space:nowrap}
 
 /* The picture row on a story screen: one to three pictures or amounts with an optional label. */
 .art{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:var(--gap);align-items:center}

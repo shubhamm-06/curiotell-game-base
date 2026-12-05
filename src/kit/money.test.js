@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { inr, moneyKind, remainderFor } from './money.js'
+import { inr, moneyKind } from './money.js'
+import { LIMITS } from './steps.js'
 
 describe('inr', () => {
   it('places the rupee sign first and groups Indian digits', () => {
@@ -7,18 +8,17 @@ describe('inr', () => {
     expect(inr(-2500)).toBe('-₹2,500')
     expect(inr(1234567.9)).toBe('₹12,34,567')
   })
+  it('prints the largest amount the limit allows with four digits and a comma', () => {
+    expect(LIMITS.money).toBe(1000)
+    expect(inr(LIMITS.money)).toBe('₹1,000')
+  })
 })
 
-describe('remainderFor and moneyKind', () => {
-  it('computes the remainder as wallet minus price for any wallet and price', () => {
-    expect(remainderFor(10, 5)).toBe(5)
-    expect(remainderFor(10, 8)).toBe(2)
-    expect(remainderFor(7, 7)).toBe(0)
-    for (let wallet = 1; wallet <= 10; wallet++) for (let price = 1; price <= wallet; price++) expect(remainderFor(wallet, price) + price).toBe(wallet)
-  })
-  it('draws the fewest pieces: the ₹10 wallet is one note, the change one coin', () => {
+describe('moneyKind', () => {
+  it('draws the fewest pieces: a note from ₹10 up and a coin below that', () => {
     expect(moneyKind(10)).toBe('note')
-    expect(moneyKind(5)).toBe('coin')
+    expect(moneyKind(1000)).toBe('note')
+    expect(moneyKind(9)).toBe('coin')
     expect(moneyKind(2)).toBe('coin')
   })
 })

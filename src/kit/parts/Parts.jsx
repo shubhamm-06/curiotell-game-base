@@ -11,7 +11,6 @@ import { glueAmounts } from '../steps.js'
 import { inr } from '../money.js'
 import { useCountUp } from '../useCountUp.js'
 import { PriceTag } from './Money.jsx'
-import { Stall } from './Stall.jsx'
 
 /** One answer as a tile (amount and list questions). The label is centred on the whole tile. An optional picture or icon sits in a chip at the left, the badge at the right. */
 function AnswerTile({ label, img, icon, state, disabled, onClick, index, animateEntrance, highlight }) {
@@ -30,28 +29,28 @@ function AnswerTile({ label, img, icon, state, disabled, onClick, index, animate
 }
 
 function Badge({ state }) {
-  const preset = useMotionPreset(state === 'correct' || state === 'picked' ? 'A6' : 'A7', 'badge')
-  const shown = state === 'correct' || state === 'incorrect' || state === 'picked'
+  const preset = useMotionPreset(state === 'correct' ? 'A6' : 'A7', 'badge')
+  const shown = state === 'correct' || state === 'incorrect'
   return <AnimatePresence>{shown && <m.span key="badge" data-badge="true" className="badge" variants={preset} initial="initial" animate="animate" exit="exit"><Icon name={state === 'incorrect' ? 'lightbulb' : 'check-circle'} size={24}/></m.span>}</AnimatePresence>
 }
 
 /**
- * A picture card: the picture is the hero, then the label, then the price on a large tag. `item` is a small picture shown beside the tag (the item the stall sells).
- * Unselected cards have a neutral border. A selected card (`picked`) has the accent border and a check. `hideLabel` leaves the label to screen readers when the picture and price say it.
- * @param {{img?:string,stall?:'a'|'b',label:string,item?:string,price?:number,hideLabel?:boolean,state?:string,disabled?:boolean,onClick?:()=>void,index?:number,animateEntrance?:boolean,highlight?:boolean}} props
+ * A picture card: the picture is the hero, then the label, then the optional price on a large tag.
+ * Unselected cards have a neutral border. A right card shows a check, a not quite card a lightbulb.
+ * @param {{img:string,label:string,price?:number,state?:string,disabled?:boolean,onClick?:()=>void,index?:number,animateEntrance?:boolean,highlight?:boolean}} props
  */
-export function PickCard({ img, stall, label, item, price, hideLabel = false, state = 'default', disabled = false, onClick, index = 0, animateEntrance = true, highlight = false }) {
+export function PickCard({ img, label, price, state = 'default', disabled = false, onClick, index = 0, animateEntrance = true, highlight = false }) {
   const entry = useMotionPreset('A5', 'tile')
   const right = useMotionPreset('A6', 'tile')
   const wiggle = useMotionPreset('A7', 'tile')
   const fade = useMotionPreset('A8', 'tile')
   const pulse = useMotionPreset('A7', 'highlight')
-  const variants = state === 'incorrect' ? wiggle : state === 'dimmed' ? fade : highlight ? pulse : state === 'correct' || state === 'picked' ? right : entry
+  const variants = state === 'incorrect' ? wiggle : state === 'dimmed' ? fade : highlight ? pulse : state === 'correct' ? right : entry
   const hasPrice = price > 0
-  return <m.button type="button" disabled={disabled} onClick={onClick} data-answer-index={index} aria-label={hasPrice ? `${label}, ${inr(price)}` : label} aria-pressed={state === 'picked' ? true : undefined} className={`pressable pick-card tone-${state}`} variants={variants} custom={index} initial={animateEntrance && state === 'default' ? 'initial' : false} animate="animate">
-    {stall ? <Stall variant={stall} className="pick-pic"/> : <Picture name={img} className="pick-pic"/>}
-    {!hideLabel && <span className="pick-label">{label}</span>}
-    {hasPrice && <span className="pick-price">{item && <Picture name={item} className="pick-item"/>}<PriceTag price={price}/></span>}
+  return <m.button type="button" disabled={disabled} onClick={onClick} data-answer-index={index} aria-label={hasPrice ? `${label}, ${inr(price)}` : label} className={`pressable pick-card tone-${state}`} variants={variants} custom={index} initial={animateEntrance && state === 'default' ? 'initial' : false} animate="animate">
+    <Picture name={img} className="pick-pic"/>
+    <span className="pick-label">{label}</span>
+    {hasPrice && <span className="pick-price"><PriceTag price={price}/></span>}
     <Badge state={state}/>
   </m.button>
 }
@@ -65,7 +64,7 @@ export function AnswerGrid({ kind, opts, states = [], onPick, locked = false, ri
   }
   const items = opts.map((option, i) => {
     const props = { key: i, index: i, state: states[i] || 'default', highlight: phase === 'wrong' && right.includes(i) && tapped !== i, disabled: locked, animateEntrance, onClick: () => pick(i) }
-    return kind === 'cards' ? <PickCard {...props} img={option.img} stall={option.stall} item={option.item} label={option.label} price={option.price}/> : <AnswerTile {...props} label={option.label} img={option.img} icon={option.icon}/>
+    return kind === 'cards' ? <PickCard {...props} img={option.img} label={option.label} price={option.price}/> : <AnswerTile {...props} label={option.label} img={option.img} icon={option.icon}/>
   })
   return kind === 'cards' ? <div className="cards" data-count={opts.length}>{items}</div> : <div className="tiles" data-kind={kind} data-count={opts.length}>{items}</div>
 }
@@ -169,7 +168,7 @@ export function ExampleCard({ icon, text }) {
 /** @param {{children:import('react').ReactNode}} props */
 export function Pill({ children }) { return <span className="rounded-full bg-surface px-4 py-2 font-body text-sm font-extrabold">{children}</span> }
 
-const LEFT_ICON = { [strings.play]: 'play', [strings.replay]: 'arrow-counter-clockwise', [strings.pay]: 'coins', [strings.compare]: 'scales' }
+const LEFT_ICON = { [strings.play]: 'play', [strings.replay]: 'arrow-counter-clockwise' }
 const RIGHT_ICON = new Set([strings.continue, strings.start, strings.nextStep, strings.gotIt])
 /** Zone e: the one gold button. A grey button is not tappable. @param {{variant?:'gold'|'disabled',label:string,onClick?:()=>void}} props */
 export function PrimaryButton({ variant = 'gold', label, onClick }) {

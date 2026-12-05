@@ -1,6 +1,6 @@
 {
-  "name": "curiotell-game-kit",
-  "version": "2.1.0",
+  "name": "curiotell-game-base",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -50,5 +50,5 @@
     "unplugin-icons": "latest",
     "vitest": "^5.1.2"
   },
-  "description": "Reusable CurioTell React game kit"
+  "description": "Boilerplate for a CurioTell game for children"
 }

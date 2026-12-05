@@ -4,8 +4,8 @@ For: whoever adds pictures to a game or needs the licence and credit for somethi
 
 | Asset | Source | Licence | Visible credit needed |
 | --- | --- | --- | --- |
-| Pictures | 3dicons.co by realvjy (`purse`, `trophy`, `glowing_star`, `puzzle`) | CC0 | No |
-| Picture `backpack` | Microsoft Fluent Emoji (3D) | MIT | No |
+| Pictures | 3dicons.co by realvjy (`trophy`, `glowing_star`, and every picture added with `npm run picture`) | CC0 | No |
+| Picture `placeholder` | Generated plain shape, no object | None needed | No |
 | Character | DiceBear "Adventurer" style by Lisa Wischofsky | CC BY 4.0 | Yes, on the end screen |
 | Fonts | Baloo 2 and Nunito through `@fontsource` | OFL 1.1 | No |
 | Interface icons | Phosphor Bold through `@iconify-json/ph` | MIT | No |
@@ -13,17 +13,19 @@ For: whoever adds pictures to a game or needs the licence and credit for somethi
 
 ## Pictures
 
-Pictures are PNG files in `src/pictures/`, about 512px. Every game keeps only the pictures it uses. A pay step also uses `backpack`.
+Pictures are PNG files in `src/pictures/`, about 500px. Every game keeps only the pictures it uses.
 
-Picture credits: 3dicons.co (realvjy, CC0, style "color", angle "dynamic"), downloaded once at build time and saved in the folder. The game makes no picture requests at runtime. `backpack` is from Microsoft Fluent Emoji (MIT).
+**Every picture faces the child straight on.** The angle is "front", the style is "color": the type is `front-color`. Never use the "dynamic" (tilted) angle. `npm run picture` asks for `front-color` and nothing else. It checks that the file it got is a front-color file, and if an icon has no front version it stops with a message. Pick another icon then. Do not add a tilted picture by hand.
+
+Pictures are downloaded once, at the time they are added, and saved in the folder. The game makes no picture requests at runtime.
 
 | Step | Detail |
 | --- | --- |
-| Download | `npm run picture -- wallet purse` (needs internet) |
+| Download | `npm run picture -- trophy trophy` (needs internet) |
 | Arguments | The 3dicons slug (the icon name in its address on 3dicons.co) and the output name |
-| File written | `src/pictures/purse.png`: a 500px PNG, the file the site's own Download button gives |
+| File written | `src/pictures/trophy.png`: a 500px PNG, the file the site's own Download button gives for the front angle |
 | Same name twice | Some names (for example `star`) belong to two icons. The command lists their ids. Run it again with one id: `npm run picture -- 17125d-star glowing_star` |
-| Use in content.js | The file name without `.png`: `img: 'trophy'` or `illustration: 'purse'` |
+| Use in content.js | The file name without `.png`: `img: 'trophy'` or `illustration: 'trophy'` |
 | Failure | The message names the step that failed. Nothing is saved, and the old picture stays. Do not resize a smaller preview to stand in for it. |
 
 Pictures every game needs:
@@ -32,7 +34,9 @@ Pictures every game needs:
 | --- | --- | --- |
 | `trophy` | End screen | `npm run picture -- trophy trophy` |
 | `glowing_star` | End screen stars | `npm run picture -- 17125d-star glowing_star` |
-| Your `illustration` | Intro screen | `npm run picture -- wallet purse` |
+| Your `illustration` | Intro screen | `npm run picture -- <slug> <name>` |
+
+`placeholder.png` is a plain 500px rounded shape with no object. It stands in for the intro picture, scene art and cards until the real pictures are chosen. Delete it when nothing uses it.
 
 A missing picture does not crash the game. It shows a dashed box with the name and logs `[CurioTell] Unknown picture: <name>` in the console. The release checklist requires no console errors, so no picture may be missing at release.
 
@@ -58,14 +62,14 @@ Never remove or reword it in a game. If a game changes the line, change `src/kit
 | Font | Use | Files |
 | --- | --- | --- |
 | Baloo 2 | Display: titles, the question, amounts | weights 700 and 800 |
-| Nunito | Body: labels, hints, buttons | weights 700 and 800 |
+| Nunito | Body: labels, hints, buttons | weights 600, 700 and 800 |
 
 They are imported at the top of `src/index.css` and bundled into the build, so a game needs no internet to show them.
 
 ## Icons
 
-Interface icons are Phosphor Bold, imported as `~icons/ph/<name>-bold` in `src/kit/icons.jsx`. The names a game may use in content are listed in `src/kit/icon-names.js` (see the list in [AUTHORING.md](AUTHORING.md)). To add an icon, add it to both files in the base project.
+Interface icons are Phosphor Bold, imported as `~icons/ph/<name>-bold` in `src/kit/icons.jsx`. The names a game may use in content are listed in `src/kit/icon-names.js`. To add an icon, run `npm run icon:add -- <name>` in the base project: it adds the name to both files.
 
 ## Sound
 
-Sound files go in `src/assets/audio/` and are mapped in `src/kit/audio/events.js`. See [KIT.md](KIT.md#sounds).
+Sound files go in `src/assets/audio/` and are mapped in `src/kit/audio/events.js`. See [KIT.md](KIT.md#sounds). Check the licence of each file you add.

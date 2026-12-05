@@ -1,4 +1,4 @@
-export const durationsMs = { micro: 120, exit: 180, short: 200, bubble: 220, base: 280, tile: 240, pop: 300, wiggle: 360, highlight: 350, stagger: 60, progress: 350, star: 180, trophy: 600, long: 400, celebrate: 1200 }
+export const durationsMs = { micro: 120, exit: 180, short: 200, base: 280, tile: 240, pop: 300, wiggle: 360, highlight: 350, stagger: 60, progress: 350, star: 180, trophy: 600, long: 400, celebrate: 1200 }
 export const seconds = Object.fromEntries(Object.entries(durationsMs).map(([key, value]) => [key, value / 1000]))
 export const easing = [0.22, 1, 0.36, 1]
 export const springs = {
@@ -10,15 +10,7 @@ const timed = (duration, extras = {}) => ({ duration: seconds[duration], ease: e
 const spring = (name, duration) => ({ ...springs[name], ...(duration ? { duration: seconds[duration] } : {}) })
 
 export const presets = {
-  A1: {
-    question: {
-      initial: { opacity: 0, x: 16, transition: { duration: 0 } },
-      animate: { opacity: 1, x: 0, transition: spring('soft', 'base') },
-      exit: { opacity: 0, x: -16, transition: timed('exit') }
-    }
-  },
   A2: {
-    bubble: { initial: { opacity: 0, scale: 0.92 }, animate: { opacity: 1, x: 0, y: 0, scale: [0.92, 1.04, 1] }, transition: spring('bouncy', 'bubble') },
     character: { initial: { y: 0 }, animate: { y: [0, -4, 0] }, transition: timed('short') }
   },
   A4: {
@@ -31,8 +23,7 @@ export const presets = {
   A5: { tile: { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: custom => timed('tile', { delay: custom * seconds.stagger }) } },
   A6: {
     tile: { animate: { x: 0, y: 0, scale: [1, 1.06, 1] }, transition: spring('bouncy', 'pop') },
-    badge: { initial: { scale: 0, opacity: 0 }, animate: { scale: [0, 1.18, 1], opacity: 1 }, exit: { opacity: 0 }, transition: spring('bouncy', 'pop') },
-    star: { initial: { scale: 0, opacity: 0 }, animate: { scale: [0, 1, 1], opacity: 1 }, transition: timed('base') }
+    badge: { initial: { scale: 0, opacity: 0 }, animate: { scale: [0, 1.18, 1], opacity: 1 }, exit: { opacity: 0 }, transition: spring('bouncy', 'pop') }
   },
   A7: {
     tile: { animate: { x: [0, -4, 4, -3, 3, 0], y: 0 }, transition: timed('wiggle') },
@@ -69,11 +60,3 @@ export const presets = {
 
 export const instantTransition = { duration: 0, delay: 0 }
 export const confettiSettings = { questionCount: 14, endCounts: [20, 30, 60, 80], spread: 60, velocity: 25, scalar: 0.8, ticks: 70, origins: [0.06, 0.94], zIndex: 2147483647 }
-
-/**
- * The Pay travel, in milliseconds. The note lands at noteMs, the change coin at changeDelayMs + changeMs, the item at itemDelayMs + itemMs.
- * That is about 800ms. With reduced motion nothing travels and the screen is already in its final state.
- */
-export const payTravel = { noteMs: 500, changeDelayMs: 400, changeMs: 400, itemDelayMs: 100, itemMs: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-/** How long the paying phase lasts. */
-export const payTravelMs = () => Math.max(payTravel.noteMs, payTravel.changeDelayMs + payTravel.changeMs, payTravel.itemDelayMs + payTravel.itemMs)

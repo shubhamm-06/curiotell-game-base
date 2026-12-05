@@ -14,15 +14,11 @@ export const AUDIO_EVENTS = Object.freeze({
   'ui.hint': { sound: 'hint', volume: 0.8, rate: 1, delayMs: 0 },
   // A panel or sheet opens.
   'ui.open': { sound: 'stall-open', volume: 0.8, rate: 1, delayMs: 0 },
-  'plan.add': { sound: 'tile-place', volume: 0.8, rate: 1, delayMs: 0 },
-  'plan.remove': { sound: 'tile-place', volume: 0.7, rate: 0.8, delayMs: 0 },
-  'stamp.slam': { sound: 'tile-place', volume: 0.9, rate: 0.6, delayMs: 0 },
   'feedback.right': { sound: 'word-complete', volume: 0.8, rate: 1, delayMs: 180 },
   'feedback.wrong': { sound: 'word-incorrect', volume: 0.6, rate: 1, delayMs: 180 },
   'feedback.notFit': { sound: 'wrong-answer', volume: 0.7, rate: 1, delayMs: 180 },
   'coin.drop': { sound: 'jar-fill', volume: 0.7, rate: 1, delayMs: 0 },
-  'finish.celebrate': { sound: 'all-learned', volume: 0.9, rate: 1, delayMs: 0 },
-  'finish.closed': { sound: 'round-closed', volume: 0.8, rate: 1, delayMs: 0 }
+  'finish.celebrate': { sound: 'all-learned', volume: 0.9, rate: 1, delayMs: 0 }
 })
 
 /** The event names. Use this type in JSDoc (`@param {AudioEventName} name`) so an editor flags a typo. @typedef {keyof typeof AUDIO_EVENTS} AudioEventName */

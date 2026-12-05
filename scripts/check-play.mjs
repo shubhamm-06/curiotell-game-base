@@ -1,10 +1,10 @@
 // npm run check:play: plays the game in a real browser (Playwright, Chromium) and checks every screen.
 //
 // It builds the game (dist/) and a small fixture game (_tmp/play-fixture/), serves both, and plays them in parallel contexts:
-//   - the game at 360x640, 390x844 and 1366x768: every step of src/content.js, from the intro to the end screen, once for each item of the pay step
-//     (a not quite tap on the question, switching the pick, a not quite prediction, Pay and Compare). Its words are read from src/content.js
-//   - the game again at 360x640 with motion on (the Pay travel runs and is timed), and at 390x844 with notch insets
-//   - the fixture game (every step type and question kind, 3 facts, 4 options) at the same three sizes
+//   - the game at 360x640, 390x844 and 1366x768: every step of src/content.js, from the intro to the end screen
+//     (a not quite tap on each retry question). Its words are read from src/content.js
+//   - the game again at 360x640 with motion on, and at 390x844 with notch insets
+//   - the fixture game (every step type and question kind, 3 facts, 4 options, prices and money up to ₹1,000) at the same three sizes
 // After every action it waits until the screen has settled, then measures it. It fails on:
 //   page scroll, anything outside the viewport, a child spilling out of its card or zone, text clipped, spacing above the top bar or
 //   below the button under the minimums, overlap between zones, an empty card, an empty guide bubble, a dead gap between the question and the
@@ -19,8 +19,9 @@ import { chromium } from '@playwright/test'
 import { game as fixtureGame } from './play/fixture-game.js'
 import { validateGame } from '../src/kit/schema.js'
 import { game } from '../src/content.js'
-import { fillPlaceholders, isFirstScene, stepType } from '../src/kit/steps.js'
+import { isFirstScene, stepType } from '../src/kit/steps.js'
 import { strings } from '../src/kit/strings.js'
+import { inr } from '../src/kit/money.js'
 
 const started = Date.now()
 const SIZES = [{ w: 360, h: 640 }, { w: 390, h: 844 }, { w: 1366, h: 768 }]
@@ -116,7 +117,7 @@ function measure({ minTop, minBottom }) {
   if (vh - bottom < minBottom - EPS) problems.push(`only ${(vh - bottom).toFixed(1)}px below the button and its ledge (minimum ${minBottom}px)`)
 
   // A child may not spill outside its card or zone.
-  const containers = '[data-zone="bar"],[data-zone="question"],[data-zone="play"],[data-zone="guide"],[data-zone="foot"],.pick-card,.tile,.outcome,.result-card,.art-item,.sum,.note-card,.fact-card,.example-card,.term-card,.bubble,.choice,.btn,.money,.price-tag'
+  const containers = '[data-zone="bar"],[data-zone="question"],[data-zone="play"],[data-zone="guide"],[data-zone="foot"],.pick-card,.tile,.art-item,.note-card,.fact-card,.example-card,.term-card,.bubble,.btn,.money,.price-tag'
   for (const box of [frame, ...all].filter(el => el.matches(containers))) {
     const b = rectOf(box)
     if (b.width === 0 && b.height === 0) continue
@@ -159,7 +160,7 @@ function measure({ minTop, minBottom }) {
   if (zones.length > 1 && zones.length < 5) problems.push(`the screen is missing a zone (has ${zones.map(zone => zone.name).join(', ')})`)
 
   // An empty card holds no words, no picture, no icon and no money. Cards come from the parts of the kit.
-  for (const card of all.filter(el => el.matches('.pick-card,.tile,.outcome,.result-card,.art-item,.note-card,.fact-card,.example-card,.term-card'))) {
+  for (const card of all.filter(el => el.matches('.pick-card,.tile,.art-item,.note-card,.fact-card,.example-card,.term-card'))) {
     const visible = (card.textContent || '').trim() !== '' || card.querySelector('img,svg,[data-money]')
     if (!visible) problems.push(`empty card: ${describe(card)}`)
   }
@@ -180,7 +181,7 @@ function measure({ minTop, minBottom }) {
     if (Math.abs(above - below) > 2) problems.push(`the question and play area are not centred: ${above.toFixed(1)}px spare above, ${below.toFixed(1)}px below`)
   }
   // The parts the redesign removed must not come back.
-  for (const gone of ['.price-dots', '.price-dot', '.coin-tray', '.coin-slot', '.picked-item', '[data-change-button]']) if (frame.querySelector(gone)) problems.push(`removed part is back: ${gone}`)
+  for (const gone of ['.price-dots', '.price-dot', '.coin-tray', '.coin-slot']) if (frame.querySelector(gone)) problems.push(`removed part is back: ${gone}`)
   return problems
 }
 
@@ -243,9 +244,8 @@ async function checkAligned(player, where, { cards, parts }) {
   result.offsets.forEach((tops, k) => player.expect(where, tops.every(value => value !== null) && Math.max(...tops) - Math.min(...tops) <= 1, `${parts[k]} is not aligned across the cards (${tops.map(v => v?.toFixed(1)).join(', ')})`))
 }
 
-// ---------- The game: every step of src/content.js, once for each pay item ----------
-// The words are read from src/content.js, so this check follows whatever game is in the folder. It plays the game from the intro to the
-// end screen once for each item of the pay step (switching the pick, a not quite prediction, Pay), so both branches of Compare are seen.
+// ---------- The game: every step of src/content.js ----------
+// The words are read from src/content.js, so this check follows whatever game is in the folder. It plays the game from the intro to the end screen.
 const norm = text => text.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
 const guideText = player => player.text('[data-bubble] > span:last-child').then(norm) // the bubble also holds a hidden announcement for screen readers
 const questionText = player => player.text('[data-zone="question"]').then(norm)
@@ -258,12 +258,10 @@ const moneyOn = (page, within = '[data-screen]') => page.evaluate(root => [...do
 async function playScene(player, step, where, first) {
   const { page } = player
   await player.check(where)
-  player.expect(where, same((await page.locator('[data-zone="question"] p').allInnerTexts()).map(norm), step.lines.map(norm)), `the story lines should be ${JSON.stringify(step.lines)}`)
+  player.expect(where, (await questionText(player)) === norm(step.lines.join(' ')), `the story lines should be ${JSON.stringify(step.lines)}`)
   const art = step.art ?? []
   player.expect(where, same(await moneyOn(page), art.filter(part => part.money).map(part => `${moneyKind(part.money)}:${part.money}`)), 'the money on view should be the money in the step')
-  player.expect(where, await page.locator('.art .art-pic').count() === art.filter(part => part.img || part.stall).length, 'the story should show every picture of the step')
-  const stalls = await page.locator('.art-item').evaluateAll(items => items.filter(item => item.querySelector('svg[data-stall]')).map(item => ({ top: item.querySelector('.art-pic').getBoundingClientRect().top, left: item.querySelector('.art-pic').getBoundingClientRect().left })))
-  player.expect(where, stalls.every((stall, k) => Math.abs(stall.top - stalls[0].top) < 1 && (k === 0 || stall.left > stalls[k - 1].left)), 'stalls should sit side by side')
+  player.expect(where, await page.locator('.art .art-pic').count() === art.filter(part => part.img).length, 'the story should show every picture of the step')
   const label = first ? strings.start : strings.nextStep
   player.expect(where, (await guideText(player)) === norm(step.guide ?? strings.sceneGuide(label)), 'the guide should say what to do')
   await player.primary(label)
@@ -284,8 +282,8 @@ async function playQuestion(player, step, where) {
   player.expect(where, (await questionText(player)) === norm(step.prompt), `the question should be "${step.prompt}"`)
   player.expect(where, (await guideText(player)) === norm(step.guide), 'the guide should say what to do before a tap')
   if (step.kind === 'cards') {
-    const cards = await page.locator('.pick-card').evaluateAll(list => list.map(card => ({ label: card.querySelector('.pick-label')?.textContent, price: card.querySelector('.price-tag')?.textContent, item: Boolean(card.querySelector('.pick-item')), pic: Boolean(card.querySelector('.pick-pic')), stall: card.querySelector('svg.pick-pic')?.getAttribute('data-stall') })))
-    player.expect(where, same(cards, step.opts.map(opt => ({ label: opt.label, price: opt.price === undefined ? undefined : `₹${opt.price}`, item: Boolean(opt.item), pic: Boolean(opt.img || opt.stall), stall: opt.stall }))), `each card should show its picture, name, item and price (found ${JSON.stringify(cards)})`)
+    const cards = await page.locator('.pick-card').evaluateAll(list => list.map(card => ({ label: card.querySelector('.pick-label')?.textContent, price: card.querySelector('.price-tag')?.textContent, pic: Boolean(card.querySelector('.pick-pic')) })))
+    player.expect(where, same(cards, step.opts.map(opt => ({ label: opt.label, price: opt.price === undefined ? undefined : inr(opt.price), pic: true }))), `each card should show its picture, name and price (found ${JSON.stringify(cards)})`)
     const priced = step.opts.every(opt => opt.price !== undefined)
     await checkAligned(player, where, { cards: '.pick-card', parts: ['.pick-pic', '.pick-label', ...(priced ? ['.price-tag'] : [])] })
     // Unselected cards have a neutral border, the same on every card.
@@ -305,118 +303,19 @@ async function playQuestion(player, step, where) {
   await player.primary(strings.continue)
 }
 
-async function playPay(player, step, branch, name) {
-  const { page } = player
-  const item = step.items[branch], price = item.price, left = step.wallet - price, other = 1 - branch
-  const fill = text => norm(fillPlaceholders(text, { price, left }))
-  const rightChoice = step.choices.indexOf(left), notQuite = step.choices.findIndex((_, k) => k !== rightChoice)
-  const where = `${name}, pay`
-
-  // Pay, pick: both item cards stay visible. The first pick shows one picture sum under the cards, then the choices.
-  await player.check(`${where}, pick`)
-  player.expect(where, (await questionText(player)) === norm(step.line), `the question should be "${step.line}"`)
-  player.expect(where, (await guideText(player)) === norm(step.guide), 'before the pick the guide should say what to do')
-  player.expect(where, await page.locator('.sum, .row3, .blocks, [data-change-button]').count() === 0 && await page.locator('.pick-card').count() === 2, 'before the pick there are two item cards and nothing else')
-  await checkAligned(player, `${where}, pick`, { cards: '.pick-card', parts: ['.pick-pic', '.price-tag'] })
-  // Pick the other item first, then switch: the cards stay, the sum follows the pick.
-  await player.click(`[data-answer-index="${other}"]`)
-  await player.check(`${where}, first pick`)
-  const sumPrice = () => page.locator('.sum .price-tag').innerText()
-  player.expect(`${where}, first pick`, (await sumPrice()) === `₹${step.items[other].price}` && await page.locator('.pick-card').count() === 2, 'the sum should show the picked item and both cards should stay')
-  await player.click(`[data-answer-index="${branch}"]`)
-  await player.check(`${where}, picked`)
-  player.expect(`${where}, picked`, (await sumPrice()) === `₹${price}` && await page.locator('.pick-card').count() === 2, 'tapping the other card should switch the pick')
-  const picked = await page.locator('.pick-card').evaluateAll(list => list.map(card => ({ pressed: card.getAttribute('aria-pressed') === 'true', check: Boolean(card.querySelector('[data-badge]')), border: getComputedStyle(card).borderTopColor })))
-  const accent = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.cssText = 'border:2px solid var(--tier)'; document.body.append(probe); const color = getComputedStyle(probe).borderTopColor; probe.remove(); return color })
-  player.expect(`${where}, picked`, picked[branch].pressed && picked[branch].check && picked[branch].border === accent && !picked[other].pressed && !picked[other].check && picked[other].border !== accent, 'the picked card should have the accent border and a check, the other card neither')
-  const sum = await page.locator('.sum').evaluate(el => [...el.children].map(child => child.getAttribute('data-money') ? `${child.getAttribute('data-money')}:${child.getAttribute('data-value')}` : (child.textContent || '').trim().replace(/\s+/g, ' ')))
-  const wanted = [`${moneyKind(step.wallet)}:${step.wallet}`, '−', `₹${price}`, '=', '?']
-  player.expect(`${where}, picked`, same(sum, wanted), `the sum should read ${wanted.join(' ')} (found ${JSON.stringify(sum)})`)
-  player.expect(`${where}, picked`, (await guideText(player)) === fill(step.ask), 'after the pick the guide should say what to do next')
-  const choices = await page.locator('[data-choice-index]').allInnerTexts()
-  player.expect(`${where}, picked`, same(choices.map(norm), step.choices.map(value => `₹${value}`)), `the choices should be ${step.choices.map(value => `₹${value}`).join(', ')}`)
-  player.expect(`${where}, picked`, await page.locator('.blocks').count() === 0, 'the block bar should wait for a not quite answer')
-  const sumTop = await page.locator('.sum').evaluate(el => el.getBoundingClientRect().top)
-  const cardsBottom = await page.locator('.cards').evaluate(el => el.getBoundingClientRect().bottom)
-  player.expect(`${where}, picked`, sumTop >= cardsBottom - 0.5, 'the sum should sit under the cards')
-  // A not quite choice: only now the bar of 10 blocks, with the price shaded.
-  const choicesTopBefore = await page.locator('[data-choice-index="0"]').evaluate(el => el.getBoundingClientRect().top)
-  await player.click(`[data-choice-index="${notQuite}"]`)
-  await player.check(`${where}, not quite`)
-  const blocks = await page.evaluate(() => ({ total: document.querySelectorAll('.bar-block').length, shaded: document.querySelectorAll('.bar-block[data-shaded="true"]').length }))
-  player.expect(`${where}, not quite`, blocks.total === 10 && blocks.shaded === price, `a bar of 10 blocks with ${price} shaded should appear (found ${blocks.shaded} of ${blocks.total})`)
-  player.expect(`${where}, not quite`, (await guideText(player)) === fill(step.hint), 'the guide should explain the blocks')
-  const choicesTopAfter = await page.locator('[data-choice-index="0"]').evaluate(el => el.getBoundingClientRect().top)
-  player.expect(`${where}, not quite`, Math.abs(choicesTopAfter - choicesTopBefore) < 1, 'the choices should not move when the blocks appear')
-  // A right choice: the ? becomes the change coin.
-  await player.click(`[data-choice-index="${rightChoice}"]`)
-  await player.check(`${where}, right`)
-  player.expect(`${where}, right`, await page.locator('[data-sum-result="unknown"]').count() === 0 && same(await moneyOn(page, '.sum'), [`${moneyKind(step.wallet)}:${step.wallet}`, `coin:${left}`]), `the ? should become a ₹${left} coin`)
-  player.expect(`${where}, right`, (await guideText(player)) === fill(step.ok), 'the guide should explain the answer')
-  player.expect(`${where}, right`, (await player.text('[data-zone="button"]')) === strings.pay, `the gold button should say ${strings.pay}`)
-  // Pay: with motion on, tap twice at once: it posts once.
-  const stars = await page.locator('[aria-label$="stars"]').getAttribute('aria-label')
-  const clickedAt = Date.now()
-  if (player.options.motion) await page.evaluate(() => { const button = document.querySelector('[data-primary]'); button.click(); button.click() })
-  else await page.locator('[data-primary]').click()
-  if (player.options.motion) await sampleTravel(player, name)
-  await page.waitForSelector('[data-screen="pay"][data-phase="paid"]', { timeout: 5000 })
-  const took = Date.now() - clickedAt
-  if (player.options.motion) player.expect(where, took >= 600 && took <= 1400, `the Pay travel took ${took}ms (about 600 to 900ms expected, plus the click)`)
-  else player.expect(where, took < 1500, `with reduced motion Pay should be instant (took ${took}ms)`)
-  if (player.options.motion) { await settle(page); player.expect(where, await page.locator('.fly-clone').count() === 0, 'the flying note should be gone when the travel ends') }
-
-  // After Pay: the cards, the sum and the choices are gone. Two equal cards show the result.
-  await player.check(`${where}, paid`)
-  player.expect(`${where}, paid`, (await questionText(player)) === fill(step.result), 'the question should become the result line')
-  player.expect(`${where}, paid`, (await guideText(player)) === fill(step.paidGuide), 'the guide should say where the money went')
-  player.expect(`${where}, paid`, (await player.text('[data-zone="button"]')) === strings.compare, `the gold button should say ${strings.compare}`)
-  player.expect(`${where}, paid`, await page.locator('.pick-card, .sum, .row3, .blocks, .cards, .tile').count() === 0, 'the cards, the sum, the choices and the blocks should be gone')
-  const result = await page.locator('.result-card').evaluateAll(list => list.map(card => ({ label: card.querySelector('.card-label')?.textContent, price: card.querySelector('.price-tag')?.textContent, bag: Boolean(card.querySelector('.card-art img, .card-art svg')), stall: card.querySelector('.card-art svg')?.getAttribute('data-stall'), item: Boolean(card.querySelector('.bag-item img')), money: [...card.querySelectorAll('[data-money]')].map(el => `${el.getAttribute('data-money')}:${el.getAttribute('data-value')}`) })))
-  player.expect(`${where}, paid`, same(result, [{ label: strings.stall, price: `₹${price}`, bag: true, stall: item.stall, item: false, money: [] }, { label: strings.you, price: undefined, bag: true, stall: undefined, item: true, money: [`coin:${left}`] }]), `two cards: the stall with ₹${price}, and you with the bag, the item and a ₹${left} coin (found ${JSON.stringify(result)})`)
-  await checkAligned(player, `${where}, paid`, { cards: '.result-card', parts: ['.card-label', '.card-art'] })
-  player.expect(`${where}, paid`, (await page.locator('[aria-label$="stars"]').getAttribute('aria-label')) === `${Number.parseInt(stars, 10) + 1} stars`, `Pay should post once (${stars} before)`)
-  await player.primary(strings.compare)
-}
-
-async function playCompare(player, step, pay, branch, name) {
-  const { page } = player
-  const where = `${name}, compare`
-  await player.check(where)
-  player.expect(where, (await questionText(player)) === norm(step.heading), `the question should be "${step.heading}"`)
-  player.expect(where, (await guideText(player)) === norm(step.compareLine), 'the compare line should be in the guide row')
-  player.expect(where, (await player.text('[data-zone="button"]')) === strings.nextStep, `the gold button should say ${strings.nextStep}`)
-  const outcomes = await page.locator('.outcome').evaluateAll(list => list.map(card => ({ item: Boolean(card.querySelector('.pick-pic')), pay: card.querySelector('.outcome-label')?.textContent, coin: card.querySelector('[data-money="coin"]')?.getAttribute('data-value'), left: card.querySelector('.outcome-amount')?.textContent, pick: card.querySelector('.pick-pill')?.textContent })))
-  const wanted = pay.items.map((item, k) => {
-    const values = { price: item.price, left: pay.wallet - item.price }
-    return { item: true, pay: norm(fillPlaceholders(step.payText, values)), coin: String(values.left), left: norm(fillPlaceholders(step.leftText, values)), pick: k === branch ? step.pickLabel : undefined }
-  })
-  player.expect(where, same(outcomes.map(card => ({ ...card, pay: norm(card.pay), left: norm(card.left) })), wanted), `each card should show the item, Pay, the change coin and what is left (found ${JSON.stringify(outcomes)})`)
-  await checkAligned(player, where, { cards: '.outcome', parts: ['.pick-pic', '.outcome-label', '[data-money]', '.outcome-amount'] })
-  await player.primary(strings.nextStep)
-}
-
 async function playGame(player, url) {
   const { page } = player
   const steps = game.steps
-  const pay = steps.find(step => stepType(step) === 'pay')
   await player.open(url)
   await player.check('intro')
-  const branches = pay ? pay.items.map((_, k) => k) : [0]
-  for (const branch of branches) {
-    const name = pay ? `branch ${branch + 1} (${pay.items[branch].label})` : 'game'
-    await player.primary(strings.play)
-    for (let i = 0; i < steps.length; i++) {
-      const step = steps[i], type = stepType(step), where = `${name}, step ${i + 1} (${type})`
-      if (type === 'scene') await playScene(player, step, where, isFirstScene(steps, i))
-      else if (type === 'learn') await playLearn(player, step, where)
-      else if (type === 'question') await playQuestion(player, step, where)
-      else if (type === 'pay') await playPay(player, step, branch, name)
-      else await playCompare(player, step, pay, branch, name)
-    }
-    await player.check(`${name}, end`)
-    if (branch < branches.length - 1) await player.primary(strings.replay)
+  await player.primary(strings.play)
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i], type = stepType(step), where = `step ${i + 1} (${type})`
+    if (type === 'scene') await playScene(player, step, where, isFirstScene(steps, i))
+    else if (type === 'learn') await playLearn(player, step, where)
+    else await playQuestion(player, step, where)
   }
+  await player.check('end')
   // Nothing is saved mid-game: a refresh and the close button return to the intro, and only "completed" is stored.
   const stored = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => !key.includes('audio'))))
   player.expect('storage', Object.keys(stored).length === 1 && /done/.test(Object.keys(stored)[0]) && Object.values(stored)[0] === '1', `only the completed flag should be stored (found ${JSON.stringify(stored)})`)
@@ -432,21 +331,8 @@ async function playGame(player, url) {
   await player.check('after close')
 }
 
-// Samples the Pay travel mid-flight: the ₹10 note is a flying copy that moves toward the stall and is gone when the travel ends.
-async function sampleTravel(player, name) {
-  const seen = await player.page.evaluate(async () => {
-    const at = () => { const note = document.querySelector('.fly-clone'); if (!note) return null; const r = note.getBoundingClientRect(); return { x: r.x, y: r.y, value: note.getAttribute('data-value') } }
-    await new Promise(resolve => setTimeout(resolve, 40))
-    const first = at()
-    await new Promise(resolve => setTimeout(resolve, 160))
-    return { first, second: at() }
-  })
-  player.expect(`${name}, pay`, seen.first !== null && seen.first.value === '10' && seen.second !== null && (seen.first.x !== seen.second.x || seen.first.y !== seen.second.y), 'the ₹10 note should be travelling to the stall shortly after Pay')
-}
-
 // ---------- The fixture: every step type and question kind ----------
 async function playFixture(player, url) {
-  const { page } = player
   await player.open(url)
   await player.check('intro')
   await player.primary('Play')
@@ -454,33 +340,13 @@ async function playFixture(player, url) {
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i], type = stepType(step), where = `step ${i + 1} (${type}${step.kind ? ` ${step.kind}` : ''})`
     if (type === 'scene' || type === 'learn') { await player.check(where); await player.primary(); continue }
-    if (type === 'question') {
-      await player.check(where)
-      const right = step.right[0], wrong = step.opts.findIndex((_, k) => !step.right.includes(k))
-      if (step.retry || i === 5) { await player.click(`[data-answer-index="${wrong}"]`); await player.check(`${where}, not quite`) }
-      if (!step.retry && i === 5) { await player.primary(); continue }
-      await player.click(`[data-answer-index="${right}"]`)
-      await player.check(`${where}, right`)
-      await player.primary()
-      continue
-    }
-    if (type === 'pay') {
-      await player.check(where)
-      await player.click('[data-answer-index="0"]')
-      await player.click('[data-answer-index="1"]')
-      await player.check(`${where}, picked`)
-      await player.click('[data-choice-index="1"]')
-      await player.check(`${where}, not quite`)
-      await player.click('[data-choice-index="0"]')
-      await player.check(`${where}, right`)
-      await player.primary('Pay')
-      await page.waitForSelector('[data-screen="pay"][data-phase="paid"]', { timeout: 5000 })
-      await player.check(`${where}, paid`)
-      await player.primary('Compare')
-      continue
-    }
     await player.check(where)
-    await player.primary('Next')
+    const right = step.right[0], notQuite = step.opts.findIndex((_, k) => !step.right.includes(k))
+    if (step.retry || i === 5) { await player.click(`[data-answer-index="${notQuite}"]`); await player.check(`${where}, not quite`) }
+    if (!step.retry && i === 5) { await player.primary(); continue } // a question without retry ends on a not quite tap
+    await player.click(`[data-answer-index="${right}"]`)
+    await player.check(`${where}, right`)
+    await player.primary()
   }
   await player.check('end')
 }
