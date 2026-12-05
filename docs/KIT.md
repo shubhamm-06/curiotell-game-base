@@ -54,9 +54,9 @@ Files under `src/assets/audio/` are found by `audio/sounds.js`. The key of `sfx-
 | `ui.hint` | `hint` | A not quite try that keeps a retry question open |
 | `feedback.right`, `feedback.wrong` | `word-complete`, `word-incorrect` | After an answer |
 | `finish.celebrate` | `all-learned` | End screen |
-| `ui.open`, `feedback.notFit`, `coin.drop` | `stall-open`, `wrong-answer`, `jar-fill` | Not played by the kit. Free for a game to use. |
+| `ui.open`, `feedback.notFit`, `coin.drop` | `open`, `wrong-answer`, `jar-fill` | Not played by the kit. Free for a game to use. |
 
-`audio.test.js` fails when an event points at a missing file, and when a sound file is used by no event unless it is listed in `ALLOWED_UNUSED` (now `round-closed`).
+`audio.test.js` fails when an event points at a missing file, and when a sound file is used by no event unless it is listed in `ALLOWED_UNUSED` (now empty). Every file in the folder is loaded when the game starts, so delete a sound the game does not use.
 
 ## Helpers
 

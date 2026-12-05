@@ -28,12 +28,12 @@ Pictures are downloaded once, at the time they are added, and saved in the folde
 | Use in content.js | The file name without `.png`: `img: 'trophy'` or `illustration: 'trophy'` |
 | Failure | The message names the step that failed. Nothing is saved, and the old picture stays. Do not resize a smaller preview to stand in for it. |
 
-Pictures every game needs:
+Pictures every game needs. `trophy` and `glowing_star` are already in the folder, recoloured gold after download (the site's own are silver and red). Keep them: downloading them again gives the site's colours.
 
 | Picture | Where it shows | Command |
 | --- | --- | --- |
-| `trophy` | End screen | `npm run picture -- trophy trophy` |
-| `glowing_star` | End screen stars | `npm run picture -- 17125d-star glowing_star` |
+| `trophy` | End screen | In the folder (gold) |
+| `glowing_star` | End screen stars | In the folder (gold) |
 | Your `illustration` | Intro screen | `npm run picture -- <slug> <name>` |
 
 `placeholder.png` is a plain 500px rounded shape with no object. It stands in for the intro picture, scene art and cards until the real pictures are chosen. Delete it when nothing uses it.

@@ -18,7 +18,7 @@ import { SOUNDS, SOUND_KEYS, soundKeyFromPath, soundKind } from './sounds.js'
 import { loadSound, playEvent, resetAudioForTests } from './engine.js'
 
 // A sound file that no event uses yet. Keep this short: a forgotten new file should fail the test, not hide in this list.
-const ALLOWED_UNUSED = ['round-closed']
+const ALLOWED_UNUSED = []
 
 describe('sound files', () => {
   it('every sound named in AUDIO_EVENTS exists as a discovered file', () => {

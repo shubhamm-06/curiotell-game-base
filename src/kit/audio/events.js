@@ -13,7 +13,7 @@ export const AUDIO_EVENTS = Object.freeze({
   'ui.select': { sound: 'tile-place', volume: 0.7, rate: 1, delayMs: 0 },
   'ui.hint': { sound: 'hint', volume: 0.8, rate: 1, delayMs: 0 },
   // A panel or sheet opens.
-  'ui.open': { sound: 'stall-open', volume: 0.8, rate: 1, delayMs: 0 },
+  'ui.open': { sound: 'open', volume: 0.8, rate: 1, delayMs: 0 },
   'feedback.right': { sound: 'word-complete', volume: 0.8, rate: 1, delayMs: 180 },
   'feedback.wrong': { sound: 'word-incorrect', volume: 0.6, rate: 1, delayMs: 180 },
   'feedback.notFit': { sound: 'wrong-answer', volume: 0.7, rate: 1, delayMs: 180 },
